@@ -1,0 +1,25 @@
+{
+  "name": "스크루 마스터 3D",
+  "short_name": "스크루3D",
+  "description": "귀여운 3D 물건을 사방으로 굴리며 원색 마이크로 나사를 푸는 퍼즐 게임",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e8f5ff",
+  "theme_color": "#e8f5ff",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

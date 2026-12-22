@@ -1,0 +1,3026 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>스크루 마스터 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-a: #dff1ff;
+      --bg-b: #fff3e6;
+      --bg-c: #f1e6ff;
+      --glass: rgba(255, 255, 255, 0.72);
+      --glass-strong: rgba(255, 255, 255, 0.88);
+      --border: rgba(255, 255, 255, 0.85);
+      --shadow-soft: 0 10px 28px rgba(45, 70, 120, 0.14);
+      --shadow-btn: 0 5px 0 rgba(35, 55, 95, 0.16), 0 10px 20px rgba(35, 55, 95, 0.12);
+      --ink: #25324b;
+      --ink-muted: #617191;
+      --accent: #ff5b7f;
+      --accent-2: #3a86ff;
+      --gold: #ffbf3c;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Noto Sans KR', 'Fredoka', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      background: radial-gradient(circle at 20% 15%, var(--bg-a) 0%, transparent 50%),
+                  radial-gradient(circle at 82% 22%, var(--bg-c) 0%, transparent 48%),
+                  linear-gradient(165deg, #e8f5ff 0%, #fff4e8 55%, #f5ecff 100%);
+      touch-action: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #canvas-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      cursor: grab;
+      touch-action: none;
+    }
+    #canvas-wrap:active {
+      cursor: grabbing;
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #fx-canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD Shell */
+    .hud-top {
+      position: absolute;
+      top: calc(10px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(100% - 20px, 480px);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--glass-strong);
+      border: 1.5px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 999px;
+      padding: 6px 12px;
+      box-shadow: 0 6px 16px rgba(45, 70, 120, 0.11);
+      font-weight: 700;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .level-badge {
+      background: linear-gradient(135deg, #4f8cff, #7f6bff);
+      color: #fff;
+      border: none;
+      padding: 6px 13px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      box-shadow: 0 4px 12px rgba(79, 140, 255, 0.35);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .level-badge:active { transform: scale(0.94); }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex: 1;
+      max-width: 170px;
+      background: var(--glass-strong);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      box-shadow: 0 6px 16px rgba(45, 70, 120, 0.1);
+    }
+    .progress-track {
+      flex: 1;
+      height: 8px;
+      background: rgba(37, 50, 75, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff6b8b, #ffbe3b, #2ec4b6);
+      transition: width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .progress-text {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--ink);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: var(--glass-strong);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 5px 14px rgba(45, 70, 120, 0.12);
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s;
+      font-size: 16px;
+      padding: 0;
+    }
+    .icon-btn:active { transform: scale(0.9); }
+
+    .btn-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* Toolboxes */
+    .toolbox-row {
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .toolbox-card {
+      position: relative;
+      flex: 1;
+      max-width: 170px;
+      border-radius: 18px;
+      padding: 8px 10px 10px;
+      border: 2.5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 8px 20px rgba(45, 70, 120, 0.15), inset 0 2px 0 rgba(255,255,255,0.65);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s;
+    }
+    .toolbox-card.pop {
+      transform: scale(1.08);
+    }
+    .toolbox-card.complete-out {
+      transform: scale(0.7) translateY(-18px);
+      opacity: 0;
+    }
+    .toolbox-card.empty-slot {
+      background: rgba(255, 255, 255, 0.45);
+      border-style: dashed;
+      border-color: rgba(97, 113, 145, 0.28);
+      box-shadow: none;
+    }
+
+    .toolbox-label {
+      font-size: 11px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+      letter-spacing: 0.01em;
+    }
+
+    .toolbox-holes {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tb-hole {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(20, 30, 50, 0.22);
+      box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.32), 0 1px 0 rgba(255,255,255,0.45);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .screw-token {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      position: relative;
+      box-shadow: inset 0 3px 4px rgba(255,255,255,0.6), inset 0 -3px 5px rgba(0,0,0,0.28), 0 2px 5px rgba(0,0,0,0.25);
+      animation: tokenPop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .screw-token::before, .screw-token::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      background: rgba(30, 30, 40, 0.42);
+      border-radius: 2px;
+      transform: translate(-50%, -50%);
+    }
+    .screw-token::before { width: 12px; height: 3px; }
+    .screw-token::after  { width: 3px; height: 12px; }
+
+    @keyframes tokenPop {
+      0% { transform: scale(0.2) rotate(-180deg); opacity: 0; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .queue-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-width: 60px;
+      background: var(--glass);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 6px 8px;
+      box-shadow: 0 6px 14px rgba(45, 70, 120, 0.1);
+      backdrop-filter: blur(10px);
+    }
+    .queue-title {
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--ink-muted);
+    }
+    .queue-num {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    /* Side quick view controls */
+    .side-controls {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 9;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Floating Hint / Combo Toast */
+    #toast-banner {
+      position: absolute;
+      top: calc(150px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 20;
+      background: linear-gradient(135deg, #25324b, #3a4f7a);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      box-shadow: 0 8px 22px rgba(25, 40, 75, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      white-space: nowrap;
+    }
+    #toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #drag-hint {
+      position: absolute;
+      bottom: calc(156px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 8;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      box-shadow: 0 6px 16px rgba(45, 70, 120, 0.1);
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+    #drag-hint.hidden { opacity: 0; }
+
+    /* Bottom HUD */
+    .hud-bottom {
+      position: absolute;
+      bottom: calc(10px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(100% - 20px, 460px);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .waiting-tray {
+      width: 100%;
+      background: var(--glass-strong);
+      border: 2px solid var(--border);
+      border-radius: 22px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow-soft), inset 0 2px 0 rgba(255,255,255,0.8);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .waiting-holes {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      flex: 1;
+      gap: 8px;
+    }
+    .wait-hole {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(37, 50, 75, 0.08);
+      border: 2px solid rgba(37, 50, 75, 0.1);
+      box-shadow: inset 0 3px 6px rgba(37, 50, 75, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .wait-hole.danger {
+      border-color: rgba(255, 77, 109, 0.55);
+      background: rgba(255, 77, 109, 0.08);
+    }
+    .wait-hole .screw-token {
+      width: 22px;
+      height: 22px;
+    }
+    .wait-hole .screw-token::before { width: 15px; height: 3.5px; }
+    .wait-hole .screw-token::after  { width: 3.5px; height: 15px; }
+
+    .wait-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-left: 8px;
+      border-left: 1.5px solid rgba(37, 50, 75, 0.1);
+      min-width: 48px;
+    }
+    .wait-meta span:first-child {
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--ink-muted);
+    }
+    .wait-meta span:last-child {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .booster-bar {
+      display: flex;
+      width: 100%;
+      gap: 8px;
+      justify-content: center;
+      pointer-events: auto;
+    }
+    .booster-btn {
+      position: relative;
+      flex: 1;
+      border: 2px solid rgba(255, 255, 255, 0.92);
+      background: linear-gradient(180deg, #ffffff 0%, #f1f6ff 100%);
+      border-radius: 16px;
+      padding: 8px 6px 9px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 11px;
+      box-shadow: 0 4px 0 rgba(45, 70, 120, 0.14), 0 8px 18px rgba(45, 70, 120, 0.12);
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.2s;
+    }
+    .booster-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(45, 70, 120, 0.14);
+    }
+    .booster-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+      transform: none;
+    }
+    .booster-icon {
+      font-size: 19px;
+      line-height: 1.1;
+    }
+    .booster-count {
+      position: absolute;
+      top: -6px;
+      right: -4px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ff5b7f, #ff8c42);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(255, 91, 127, 0.4);
+      border: 1.5px solid #fff;
+    }
+
+    /* Modals & Overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(235, 244, 255, 0.16);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+    .overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .card {
+      width: min(100%, 360px);
+      background: rgba(255, 255, 255, 0.92);
+      border: 2.5px solid #fff;
+      border-radius: 28px;
+      padding: 26px 22px 22px;
+      box-shadow: 0 22px 50px rgba(35, 55, 95, 0.22);
+      text-align: center;
+      transform: scale(0.92) translateY(10px);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .overlay.open .card {
+      transform: scale(1) translateY(0);
+    }
+
+    .title-logo {
+      font-family: 'Fredoka', 'Noto Sans KR', sans-serif;
+      font-size: 30px;
+      font-weight: 900;
+      line-height: 1.15;
+      margin: 0 0 6px;
+      background: linear-gradient(135deg, #ff4d6d, #ff8c42 35%, #3a86ff 72%, #9b5de5);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .subtitle {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin: 0 0 18px;
+      line-height: 1.45;
+    }
+
+    .color-dots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.18), inset 0 2px 3px rgba(255,255,255,0.6);
+    }
+
+    .cta-btn {
+      width: 100%;
+      border: none;
+      border-radius: 18px;
+      padding: 14px 20px;
+      font-size: 16px;
+      font-weight: 900;
+      color: #fff;
+      background: linear-gradient(135deg, #ff5b7f, #ff8c42);
+      box-shadow: 0 6px 0 #d94662, 0 14px 26px rgba(255, 91, 127, 0.35);
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    .cta-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #d94662;
+    }
+    .cta-btn.secondary {
+      background: linear-gradient(135deg, #4f8cff, #7f6bff);
+      box-shadow: 0 6px 0 #3b6fd6, 0 12px 22px rgba(79, 140, 255, 0.3);
+      margin-top: 10px;
+    }
+    .cta-btn.secondary:active {
+      box-shadow: 0 2px 0 #3b6fd6;
+    }
+    .cta-btn.ghost {
+      background: rgba(37, 50, 75, 0.08);
+      color: var(--ink);
+      box-shadow: none;
+      margin-top: 10px;
+      padding: 11px 16px;
+      font-size: 14px;
+    }
+
+    .stars-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      font-size: 38px;
+      margin: 6px 0 12px;
+    }
+    .star-dim { filter: grayscale(1); opacity: 0.25; }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .stat-box {
+      background: rgba(79, 140, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px 8px;
+    }
+    .stat-box .k { font-size: 11px; color: var(--ink-muted); font-weight: 700; }
+    .stat-box .v { font-size: 18px; color: var(--ink); font-weight: 900; margin-top: 2px; }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0 16px;
+    }
+    .lvl-tile {
+      background: linear-gradient(180deg, #fff, #f2f6ff);
+      border: 2px solid rgba(79, 140, 255, 0.22);
+      border-radius: 16px;
+      padding: 10px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      box-shadow: 0 4px 10px rgba(45, 70, 120, 0.09);
+      transition: transform 0.12s;
+    }
+    .lvl-tile:active { transform: scale(0.94); }
+    .lvl-tile.active {
+      border-color: #4f8cff;
+      background: linear-gradient(180deg, #edf4ff, #dfeaff);
+    }
+    .lvl-tile .num { font-size: 17px; font-weight: 900; color: var(--ink); }
+    .lvl-tile .name { font-size: 10px; font-weight: 700; color: var(--ink-muted); }
+    .lvl-tile .st { font-size: 11px; letter-spacing: 1px; }
+    .lvl-tile .diff { font-size: 9px; font-weight: 800; padding: 1px 6px; border-radius: 999px; margin-top: 1px; }
+    .diff-easy { background: #e3f9e5; color: #2b8a3e; }
+    .diff-mid  { background: #e7f5ff; color: #1971c2; }
+    .diff-hard { background: #fff3bf; color: #d9480f; }
+    .diff-pro  { background: #ffe3ec; color: #c2255c; }
+    .icon-btn.active-toggle {
+      background: linear-gradient(135deg, #4f8cff, #7f6bff);
+      color: #fff;
+      border-color: #fff;
+      box-shadow: 0 5px 14px rgba(79, 140, 255, 0.35);
+    }
+
+    .flying-screw {
+      position: fixed;
+      z-index: 25;
+      pointer-events: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      box-shadow: inset 0 3px 4px rgba(255,255,255,0.65), inset 0 -3px 5px rgba(0,0,0,0.28), 0 6px 14px rgba(0,0,0,0.28);
+      transform: translate(-50%, -50%);
+    }
+    .flying-screw::before, .flying-screw::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      background: rgba(30, 30, 40, 0.44);
+      border-radius: 2px;
+      transform: translate(-50%, -50%);
+    }
+    .flying-screw::before { width: 13px; height: 3px; }
+    .flying-screw::after  { width: 3px; height: 13px; }
+
+    @media (max-width: 400px) {
+      .toolbox-card { padding: 7px 8px 8px; }
+      .tb-hole { width: 24px; height: 24px; }
+      .screw-token { width: 20px; height: 20px; }
+      .wait-hole { width: 34px; height: 34px; }
+      .side-controls { right: 8px; }
+      .icon-btn { width: 34px; height: 34px; font-size: 15px; }
+    }
+  </style>
+  <meta name="theme-color" content="#e8f5ff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="스크루 마스터 3D" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+</head>
+<body>
+  <div id="app">
+    <div id="canvas-wrap">
+      <canvas id="game-canvas"></canvas>
+    </div>
+    <canvas id="fx-canvas"></canvas>
+
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <div class="top-bar">
+        <button class="pill level-badge" id="btn-level-select" title="레벨 선택">
+          <span>Lv.1</span>
+        </button>
+
+        <div class="progress-wrap">
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <span class="progress-text" id="progress-text">0/12</span>
+        </div>
+
+        <div class="btn-group">
+          <button class="icon-btn" id="btn-reset" title="다시 시작" aria-label="다시 시작">↻</button>
+          <button class="icon-btn" id="btn-sound" title="소리 켜기/끄기" aria-label="소리">🔊</button>
+        </div>
+      </div>
+
+      <div class="toolbox-row">
+        <div id="toolbox-0" class="toolbox-card empty-slot"></div>
+        <div id="toolbox-1" class="toolbox-card empty-slot"></div>
+        <div class="queue-pill">
+          <span class="queue-title">남은 박스</span>
+          <span class="queue-num" id="queue-count">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Toast -->
+    <div id="toast-banner"></div>
+
+    <!-- Side Zoom / Reset View -->
+    <div class="side-controls">
+      <button class="icon-btn" id="btn-zoom-in" title="확대" aria-label="확대">＋</button>
+      <button class="icon-btn" id="btn-zoom-out" title="축소" aria-label="축소">－</button>
+      <button class="icon-btn" id="btn-recenter" title="시점 초기화" aria-label="시점 초기화">◎</button>
+      <button class="icon-btn" id="btn-xray" title="내부 투시 켜기/끄기" aria-label="투시">👁</button>
+    </div>
+
+    <!-- Rotate hint -->
+    <div id="drag-hint">✋ 드래그해서 사방으로 돌려보세요</div>
+
+    <!-- Bottom HUD -->
+    <footer class="hud-bottom">
+      <div class="waiting-tray">
+        <div class="waiting-holes" id="waiting-holes"></div>
+        <div class="wait-meta">
+          <span>점수</span>
+          <span id="score-val">0</span>
+        </div>
+      </div>
+
+      <div class="booster-bar">
+        <button class="booster-btn" id="btn-hint">
+          <span class="booster-icon">💡</span>
+          <span>힌트</span>
+          <span class="booster-count" id="cnt-hint">3</span>
+        </button>
+        <button class="booster-btn" id="btn-swap">
+          <span class="booster-icon">🔄</span>
+          <span>박스 교체</span>
+          <span class="booster-count" id="cnt-swap">2</span>
+        </button>
+        <button class="booster-btn" id="btn-clear">
+          <span class="booster-icon">🧲</span>
+          <span>슬롯 비우기</span>
+          <span class="booster-count" id="cnt-clear">1</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- Start Title Overlay -->
+    <div class="overlay open" id="start-overlay">
+      <div class="card">
+        <div class="color-dots">
+          <span class="color-dot" style="background:#e60000"></span>
+          <span class="color-dot" style="background:#ffd500"></span>
+          <span class="color-dot" style="background:#00b83b"></span>
+          <span class="color-dot" style="background:#0044ff"></span>
+          <span class="color-dot" style="background:#7a00ff"></span>
+          <span class="color-dot" style="background:#ff6200"></span>
+        </div>
+        <h1 class="title-logo">스크루 마스터 3D</h1>
+        <p class="subtitle">자동차·집·세탁기·카세트 등 귀여운 3D 물건을<br>사방으로 굴리며 선명한 나사를 풀어보세요!</p>
+        <button class="cta-btn" id="btn-play">게임 시작</button>
+        <button class="cta-btn ghost" id="btn-open-levels-start">레벨 선택 (9단계)</button>
+      </div>
+    </div>
+
+    <!-- Level Select Overlay -->
+    <div class="overlay" id="level-overlay">
+      <div class="card">
+        <h2 style="margin:0; font-size:21px; font-weight:900;">레벨 선택</h2>
+        <div class="level-grid" id="level-grid"></div>
+        <button class="cta-btn ghost" id="btn-close-levels">닫기</button>
+      </div>
+    </div>
+
+    <!-- Win Overlay -->
+    <div class="overlay" id="win-overlay">
+      <div class="card">
+        <div style="font-size:14px; font-weight:800; color:#4f8cff;" id="win-level-name">레벨 1 클리어!</div>
+        <h2 style="margin:4px 0 0; font-size:26px; font-weight:900;">완벽 분해 성공!</h2>
+        <div class="stars-row" id="win-stars"></div>
+        <div class="stat-grid">
+          <div class="stat-box">
+            <div class="k">획득 점수</div>
+            <div class="v" id="win-score">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="k">최대 콤보</div>
+            <div class="v" id="win-combo">0</div>
+          </div>
+        </div>
+        <button class="cta-btn" id="btn-next-level">다음 레벨 →</button>
+        <button class="cta-btn ghost" id="btn-replay-win">다시 플레이</button>
+      </div>
+    </div>
+
+    <!-- Fail Overlay -->
+    <div class="overlay" id="fail-overlay">
+      <div class="card">
+        <div style="font-size:40px; margin-bottom:6px;">😵</div>
+        <h2 style="margin:0 0 6px; font-size:23px; font-weight:900;">대기 슬롯이 꽉 찼어요</h2>
+        <p class="subtitle" style="margin-bottom:16px;">슬롯 비우기로 위기를 탈출하거나<br>처음부터 다시 도전해보세요.</p>
+        <button class="cta-btn secondary" id="btn-rescue-clear">🧲 슬롯 비우기 사용</button>
+        <button class="cta-btn" id="btn-retry-fail" style="margin-top:10px;">↻ 다시 도전</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    'use strict';
+
+    // -----------------------------
+    // Colors & Palette
+    // -----------------------------
+    const COLORS = {
+      red:    { hex: '#e60000', dark: '#990000', grad: '#e60000', name: '빨강' },
+      yellow: { hex: '#ffd500', dark: '#b89600', grad: '#ffd500', name: '노랑' },
+      mint:   { hex: '#00b83b', dark: '#007324', grad: '#00b83b', name: '초록' },
+      blue:   { hex: '#0044ff', dark: '#00289e', grad: '#0044ff', name: '파랑' },
+      purple: { hex: '#7a00ff', dark: '#4b009e', grad: '#7a00ff', name: '보라' },
+      orange: { hex: '#ff6200', dark: '#b34200', grad: '#ff6200', name: '주황' },
+      pink:   { hex: '#ff0090', dark: '#a6005e', grad: '#ff0090', name: '마젠타' },
+      lime:   { hex: '#00bfff', dark: '#007da8', grad: '#00bfff', name: '시안' },
+    };
+
+    const PLATE_PASTELS = [
+      0xffffff, 0xffe4ec, 0xfff3d4, 0xd9f7f2, 0xdceaff, 0xefe3ff, 0xffe8d6,
+    ];
+
+    // -----------------------------
+    // Save State (safe localStorage)
+    // -----------------------------
+    const SAVE_KEY = 'screw_master_3d_v1';
+    let saveData = { stars: {}, bestScore: 0, muted: false };
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          saveData = {
+            stars: parsed.stars || {},
+            bestScore: parsed.bestScore || 0,
+            muted: Boolean(parsed.muted),
+          };
+        }
+      }
+    } catch (e) {}
+
+    function persistSave() {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
+    }
+
+    // -----------------------------
+    // Sound Engine (Web Audio API)
+    // -----------------------------
+    let audioCtx = null;
+    function ensureAudio() {
+      if (saveData.muted) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'sine', vol = 0.14, delay = 0, slideTo = null) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    const SFX = {
+      tap() { playTone(520, 0.07, 'triangle', 0.1); },
+      unscrew() {
+        playTone(340, 0.14, 'triangle', 0.14, 0, 760);
+        playTone(680, 0.08, 'sine', 0.08, 0.06, 980);
+      },
+      blocked() {
+        playTone(170, 0.12, 'square', 0.08, 0, 120);
+        playTone(130, 0.1, 'triangle', 0.09, 0.06, 95);
+      },
+      platePop() {
+        playTone(260, 0.18, 'sine', 0.16, 0, 560);
+        playTone(580, 0.16, 'triangle', 0.11, 0.07, 880);
+      },
+      boxDone(combo = 1) {
+        const lift = Math.min(combo - 1, 6) * 40;
+        playTone(523 + lift, 0.14, 'triangle', 0.15, 0);
+        playTone(659 + lift, 0.14, 'triangle', 0.15, 0.07);
+        playTone(784 + lift, 0.22, 'sine', 0.16, 0.14);
+        playTone(1046 + lift, 0.28, 'sine', 0.12, 0.21);
+      },
+      booster() {
+        playTone(440, 0.12, 'sine', 0.14, 0, 660);
+        playTone(660, 0.16, 'triangle', 0.14, 0.08, 990);
+      },
+      win() {
+        [523, 659, 784, 1046, 1318].forEach((n, i) => {
+          playTone(n, 0.34, 'triangle', 0.16, i * 0.09);
+        });
+      },
+      fail() {
+        playTone(300, 0.22, 'sawtooth', 0.09, 0, 210);
+        playTone(210, 0.34, 'sawtooth', 0.09, 0.18, 130);
+      }
+    };
+
+    // -----------------------------
+    // 2D Confetti FX Canvas
+    // -----------------------------
+    const fxCanvas = document.getElementById('fx-canvas');
+    const fxCtx = fxCanvas.getContext('2d');
+    let confettiParticles = [];
+
+    function resizeFxCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      fxCanvas.width = window.innerWidth * dpr;
+      fxCanvas.height = window.innerHeight * dpr;
+      fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function spawnConfetti(x, y, count = 26, palette = null) {
+      const cols = palette || Object.values(COLORS).map(c => c.hex);
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 3 + Math.random() * 6.5;
+        confettiParticles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 3.2,
+          size: 5 + Math.random() * 6,
+          color: cols[Math.floor(Math.random() * cols.length)],
+          rot: Math.random() * Math.PI,
+          vrot: (Math.random() - 0.5) * 0.3,
+          life: 1,
+          decay: 0.015 + Math.random() * 0.014,
+          shape: Math.random() > 0.4 ? 'rect' : 'circle',
+        });
+      }
+    }
+
+    function updateConfetti() {
+      fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      for (let i = confettiParticles.length - 1; i >= 0; i--) {
+        const p = confettiParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.18;
+        p.vx *= 0.985;
+        p.rot += p.vrot;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          confettiParticles.splice(i, 1);
+          continue;
+        }
+        fxCtx.save();
+        fxCtx.globalAlpha = Math.max(0, p.life);
+        fxCtx.translate(p.x, p.y);
+        fxCtx.rotate(p.rot);
+        fxCtx.fillStyle = p.color;
+        if (p.shape === 'rect') {
+          fxCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+        } else {
+          fxCtx.beginPath();
+          fxCtx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+        fxCtx.restore();
+      }
+    }
+
+    // -----------------------------
+    // Level Definitions
+    // Each level defines plates (rounded beveled slabs) & screws attached to plates.
+    // `blockedBy` references plate IDs that must pop off before this screw can be removed!
+    // Total screws of each color is strictly a multiple of 3!
+    // -----------------------------
+    function makeBalancedColors(colorList, count) {
+      const pool = [];
+      let idx = 0;
+      while (pool.length < count) {
+        const c = colorList[idx % colorList.length];
+        pool.push(c, c, c);
+        idx++;
+      }
+      // Deterministic-ish shuffle
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool.slice(0, count);
+    }
+
+    const LEVELS = [
+      {
+        id: 1,
+        name: '귀여운 자동차',
+        diff: '쉬움',
+        colors: ['red', 'yellow', 'mint', 'blue'],
+        build() {
+          const plates = [];
+          const screws = [];
+          // Main chassis & rounded cabin
+          plates.push({ id: 'body', type: 'box', size: [2.5, 0.72, 1.32], pos: [0, -0.25, 0], color: 0xfff5f7, opacity: 1, unbreakable: true });
+          plates.push({ id: 'cabin', type: 'box', size: [1.45, 0.68, 1.18], pos: [-0.1, 0.36, 0], color: 0xeaf6ff, opacity: 1, unbreakable: true });
+          // Windows (front, back, sides)
+          plates.push({ id: 'win_f', type: 'box', size: [0.06, 0.44, 0.96], pos: [0.64, 0.38, 0], color: 0x7bdff2, opacity: 0.78, unbreakable: true });
+          plates.push({ id: 'win_b', type: 'box', size: [0.06, 0.42, 0.96], pos: [-0.84, 0.38, 0], color: 0x7bdff2, opacity: 0.78, unbreakable: true });
+          // Headlights & Taillights
+          [[1.27,-0.22,0.4],[1.27,-0.22,-0.4]].forEach((p,i)=> plates.push({ id:'hl'+i, type:'cyl', radius:0.15, height:0.1, pos:p, rot:[0,0,Math.PI/2], color:0xffe66d, opacity:1, unbreakable:true }));
+          [[-1.27,-0.22,0.4],[-1.27,-0.22,-0.4]].forEach((p,i)=> plates.push({ id:'tl'+i, type:'cyl', radius:0.13, height:0.08, pos:p, rot:[0,0,Math.PI/2], color:0xff6b6b, opacity:1, unbreakable:true }));
+          // 4 Cute chunky wheels + hubcaps
+          const wheelPos = [[0.78,-0.62,0.72],[0.78,-0.62,-0.72],[-0.78,-0.62,0.72],[-0.78,-0.62,-0.72]];
+          wheelPos.forEach((p,i)=> {
+            plates.push({ id:'wh'+i, type:'cyl', radius:0.36, height:0.24, pos:p, rot:[Math.PI/2,0,0], color:0x2f3640, opacity:1, unbreakable:true });
+            plates.push({ id:'hub'+i, type:'cyl', radius:0.18, height:0.26, pos:p, rot:[Math.PI/2,0,0], color:0xf5f6fa, opacity:1, unbreakable:true });
+          });
+          // Detachable pastel doors, roof & hood (6 plates x 2 screws = 12) + 4 hubcap screws + 2 rear/front bumper screws = 18!
+          const parts = [
+            { id: 'door_pz', pos: [-0.08, -0.22, 0.74], size: [1.05, 0.56, 0.12], n: [0,0,1], color: 0xffc6d9, offs: [[-0.32,0,0],[0.32,0,0]] },
+            { id: 'door_nz', pos: [-0.08, -0.22, -0.74], size: [1.05, 0.56, 0.12], n: [0,0,-1], color: 0xffc6d9, offs: [[-0.32,0,0],[0.32,0,0]] },
+            { id: 'roof_p',  pos: [-0.1, 0.76, 0], size: [1.28, 0.12, 1.02], n: [0,1,0], color: 0xffd166, offs: [[-0.38,0,0],[0.38,0,0]] },
+            { id: 'hood_p',  pos: [0.92, 0.16, 0], size: [0.58, 0.12, 1.12], n: [0,1,0], color: 0x99e2d8, offs: [[0,0,0.32],[0,0,-0.32]] },
+            { id: 'trunk_p', pos: [-1.02, 0.16, 0], size: [0.46, 0.12, 1.12], n: [0,1,0], color: 0xc2dfff, offs: [[0,0,0.32],[0,0,-0.32]] },
+            { id: 'belly_p', pos: [0, -0.66, 0], size: [1.0, 0.12, 1.08], n: [0,-1,0], color: 0xe4c7ff, offs: [[-0.28,0,0.28],[0.28,0,-0.28]] },
+          ];
+          parts.forEach(f => {
+            plates.push({ id: f.id, type: 'plate', size: f.size, pos: f.pos, color: f.color, opacity: 0.9, normal: f.n });
+            f.offs.forEach(off => screws.push({
+              plateId: f.id,
+              pos: [f.pos[0]+off[0]+f.n[0]*0.1, f.pos[1]+off[1]+f.n[1]*0.1, f.pos[2]+off[2]+f.n[2]*0.1],
+              normal: f.n, blockedBy: []
+            }));
+          });
+          // 4 wheel hub screws + 2 front/rear bumper screws = 18 total
+          wheelPos.forEach(p => screws.push({ plateId: null, pos: [p[0], p[1], p[2] + (p[2]>0?0.18:-0.18)], normal: [0,0,Math.sign(p[2])], blockedBy: [] }));
+          screws.push({ plateId: null, pos: [1.3, -0.32, 0], normal: [1,0,0], blockedBy: [] });
+          screws.push({ plateId: null, pos: [-1.3, -0.32, 0], normal: [-1,0,0], blockedBy: [] });
+          return { plates, screws };
+        }
+      },
+      {
+        id: 2,
+        name: '아기 집',
+        diff: '쉬움',
+        colors: ['red', 'yellow', 'mint', 'blue', 'purple'],
+        build() {
+          const plates = [];
+          const screws = [];
+          // Cottage walls
+          plates.push({ id: 'walls', type: 'box', size: [1.95, 1.38, 1.55], pos: [0, -0.32, 0], color: 0xfff8ed, opacity: 1, unbreakable: true });
+          // Chimney + cute smoke puff
+          plates.push({ id: 'chim', type: 'box', size: [0.36, 0.72, 0.36], pos: [0.58, 0.95, -0.38], color: 0xffd6cc, opacity: 1, unbreakable: true });
+          plates.push({ id: 'puff', type: 'sphere', radius: 0.19, pos: [0.58, 1.52, -0.38], color: 0xffffff, opacity: 0.9, unbreakable: true });
+          // Cute wooden front door + round doorknob
+          plates.push({ id: 'door', type: 'box', size: [0.52, 0.78, 0.08], pos: [-0.32, -0.62, 0.81], color: 0xffb38a, opacity: 1, unbreakable: true });
+          plates.push({ id: 'knob', type: 'sphere', radius: 0.06, pos: [-0.14, -0.64, 0.88], color: 0xffd166, opacity: 1, unbreakable: true });
+          // Side windows
+          plates.push({ id: 'wf', type: 'box', size: [0.52, 0.48, 0.06], pos: [0.46, -0.25, 0.8], color: 0x99e2ff, opacity: 0.82, unbreakable: true });
+          plates.push({ id: 'wb', type: 'box', size: [0.7, 0.48, 0.06], pos: [0, -0.22, -0.8], color: 0x99e2ff, opacity: 0.82, unbreakable: true });
+          // Detachable pitched roof slopes (left/right) + garden porch + wall shutters!
+          const roofL = { id: 'roof_l', pos: [-0.56, 0.76, 0], size: [1.38, 0.18, 1.82], rot: [0, 0, 0.56], n: [-0.53, 0.85, 0], color: 0xffb3c6 };
+          const roofR = { id: 'roof_r', pos: [0.56, 0.76, 0], size: [1.38, 0.18, 1.82], rot: [0, 0, -0.56], n: [0.53, 0.85, 0], color: 0xffb3c6 };
+          plates.push({ id: roofL.id, type: 'plate', size: roofL.size, pos: roofL.pos, rot: roofL.rot, color: roofL.color, opacity: 0.94, normal: roofL.n });
+          plates.push({ id: roofR.id, type: 'plate', size: roofR.size, pos: roofR.pos, rot: roofR.rot, color: roofR.color, opacity: 0.94, normal: roofR.n });
+          // 4 screws on each pitched roof slope (8)
+          [[-0.36, 0.52], [-0.36, -0.52], [0.36, 0.52], [0.36, -0.52]].forEach(([u, z]) => {
+            screws.push({
+              plateId: 'roof_l',
+              pos: [roofL.pos[0] + u*Math.cos(0.56) + roofL.n[0]*0.14, roofL.pos[1] + u*Math.sin(0.56) + roofL.n[1]*0.14, z],
+              normal: roofL.n, blockedBy: []
+            });
+            screws.push({
+              plateId: 'roof_r',
+              pos: [roofR.pos[0] + u*Math.cos(-0.56) + roofR.n[0]*0.14, roofR.pos[1] + u*Math.sin(-0.56) + roofR.n[1]*0.14, z],
+              normal: roofR.n, blockedBy: []
+            });
+          });
+          // Outer detachable shutters on side/back/floor (4 plates x 2 screws = 8)
+          const panels = [
+            { id: 'sh_px', pos: [1.06, -0.32, 0], size: [0.12, 0.95, 1.12], n: [1,0,0], color: 0xc2f0e8, offs: [[0,0.28,0.32],[0,-0.28,-0.32]] },
+            { id: 'sh_nx', pos: [-1.06, -0.32, 0], size: [0.12, 0.95, 1.12], n: [-1,0,0], color: 0xffe4a6, offs: [[0,0.28,-0.32],[0,-0.28,0.32]] },
+            { id: 'sh_nz', pos: [0, -0.32, -0.88], size: [1.22, 0.78, 0.12], n: [0,0,-1], color: 0xd9c8ff, offs: [[-0.36,0,0],[0.36,0,0]] },
+            { id: 'sh_ny', pos: [0, -1.08, 0], size: [1.72, 0.14, 1.38], n: [0,-1,0], color: 0xc2dfff, offs: [[-0.5,0,0.4],[0.5,0,-0.4]] },
+          ];
+          panels.forEach(f => {
+            plates.push({ id: f.id, type: 'plate', size: f.size, pos: f.pos, color: f.color, opacity: 0.85, normal: f.n });
+            f.offs.forEach(off => screws.push({
+              plateId: f.id,
+              pos: [f.pos[0]+off[0]+f.n[0]*0.1, f.pos[1]+off[1]+f.n[1]*0.1, f.pos[2]+off[2]+f.n[2]*0.1],
+              normal: f.n, blockedBy: []
+            }));
+          });
+          // 4 inner blocked screws + 4 front screws = 24 total!
+          screws.push({ plateId: null, pos: [1.0, -0.32, 0], normal: [1,0,0], blockedBy: ['sh_px'] });
+          screws.push({ plateId: null, pos: [-1.0, -0.32, 0], normal: [-1,0,0], blockedBy: ['sh_nx'] });
+          screws.push({ plateId: null, pos: [0, -0.32, -0.8], normal: [0,0,-1], blockedBy: ['sh_nz'] });
+          screws.push({ plateId: null, pos: [0, -1.02, 0], normal: [0,-1,0], blockedBy: ['sh_ny'], star: true });
+          [[-0.72,0.12,0.82],[0.72,0.12,0.82],[-0.72,-0.78,0.82],[0.72,-0.78,0.82]].forEach(p => {
+            screws.push({ plateId: null, pos: p, normal: [0,0,1], blockedBy: [] });
+          });
+          return { plates, screws };
+        }
+      },
+      {
+        id: 3,
+        name: '세탁기',
+        diff: '보통',
+        colors: ['red', 'yellow', 'mint', 'blue', 'purple', 'orange'],
+        build() {
+          const plates = [];
+          const screws = [];
+          // Washing machine body
+          plates.push({ id: 'wm_body', type: 'box', size: [1.75, 2.08, 1.48], pos: [0, 0, 0], color: 0xf7fbff, opacity: 1, unbreakable: true });
+          // Detergent drawer & control dial on top front
+          plates.push({ id: 'drawer', type: 'box', size: [0.56, 0.24, 0.1], pos: [-0.46, 0.74, 0.77], color: 0xdceaff, opacity: 1, unbreakable: true });
+          plates.push({ id: 'dial', type: 'cyl', radius: 0.15, height: 0.14, pos: [0.06, 0.74, 0.8], rot: [Math.PI/2,0,0], color: 0xffd166, opacity: 1, unbreakable: true });
+          plates.push({ id: 'led_bar', type: 'box', size: [0.42, 0.16, 0.06], pos: [0.54, 0.74, 0.76], color: 0x3a4f7a, opacity: 1, unbreakable: true });
+          // Big front circular glass drum door + soapy blue inner drum!
+          plates.push({ id: 'drum_rim', type: 'torus', radius: 0.56, tube: 0.095, pos: [0, -0.18, 0.78], color: 0xc2dfff, opacity: 1, unbreakable: true });
+          plates.push({ id: 'drum_in', type: 'cyl', radius: 0.48, height: 0.08, pos: [0, -0.18, 0.74], rot: [Math.PI/2,0,0], color: 0x4cc9f0, opacity: 0.65, unbreakable: true });
+          // 4 rubber feet
+          [[-0.64,-1.08,0.5],[0.64,-1.08,0.5],[-0.64,-1.08,-0.5],[0.64,-1.08,-0.5]].forEach((p,i)=> {
+            plates.push({ id:'ft'+i, type:'cyl', radius:0.12, height:0.12, pos:p, color:0x4b5563, opacity:1, unbreakable:true });
+          });
+
+          // Detachable outer panels (left, right, back, top, bottom = 5 plates)
+          const panels = [
+            { id: 'wm_top', pos: [0, 1.12, 0], size: [1.58, 0.12, 1.32], n: [0,1,0], color: 0xcff5ef, offs: [[-0.48,0,0.36],[0.48,0,-0.36],[0.48,0,0.36]] },
+            { id: 'wm_px',  pos: [0.96, -0.05, 0], size: [0.12, 1.65, 1.25], n: [1,0,0], color: 0xffe0ec, offs: [[0,0.5,0.35],[0,-0.5,-0.35],[0,0,0]] },
+            { id: 'wm_nx',  pos: [-0.96, -0.05, 0], size: [0.12, 1.65, 1.25], n: [-1,0,0], color: 0xfff0c4, offs: [[0,0.5,-0.35],[0,-0.5,0.35],[0,0,0]] },
+            { id: 'wm_nz',  pos: [0, -0.05, -0.82], size: [1.45, 1.65, 0.12], n: [0,0,-1], color: 0xdceaff, offs: [[-0.45,0.5,0],[0.45,0.5,0],[0,-0.5,0]] },
+            { id: 'wm_ny',  pos: [0, -1.12, 0], size: [1.45, 0.1, 1.15], n: [0,-1,0], color: 0xeee0ff, offs: [[-0.4,0,0.3],[0.4,0,-0.3],[0,0,0]] },
+          ];
+          panels.forEach(f => {
+            plates.push({ id: f.id, type: 'plate', size: f.size, pos: f.pos, color: f.color, opacity: 0.84, normal: f.n });
+            f.offs.forEach(off => screws.push({
+              plateId: f.id,
+              pos: [f.pos[0]+off[0]+f.n[0]*0.1, f.pos[1]+off[1]+f.n[1]*0.1, f.pos[2]+off[2]+f.n[2]*0.1],
+              normal: f.n, blockedBy: []
+            }));
+          });
+          // 15 outer screws + 4 blocked inner screws + 8 front drum-ring screws = 27 total!
+          screws.push({ plateId: null, pos: [0.9, -0.05, 0.3], normal: [1,0,0], blockedBy: ['wm_px'], ice: true });
+          screws.push({ plateId: null, pos: [-0.9, -0.05, -0.3], normal: [-1,0,0], blockedBy: ['wm_nx'] });
+          screws.push({ plateId: null, pos: [0, 0.1, -0.76], normal: [0,0,-1], blockedBy: ['wm_nz'], star: true });
+          screws.push({ plateId: null, pos: [0, 1.06, 0], normal: [0,1,0], blockedBy: ['wm_top'] });
+          // Drum perimeter screws + front corner screws
+          for (let a = 0; a < 4; a++) {
+            const ang = (a * Math.PI / 2) + Math.PI / 4;
+            screws.push({ plateId: null, pos: [Math.cos(ang)*0.68, -0.18 + Math.sin(ang)*0.68, 0.78], normal: [0,0,1], blockedBy: [] });
+          }
+          [[-0.65,0.38,0.78],[0.65,0.38,0.78],[-0.65,-0.88,0.78],[0.65,-0.88,0.78]].forEach(p => {
+            screws.push({ plateId: null, pos: p, normal: [0,0,1], blockedBy: [] });
+          });
+          return { plates, screws };
+        }
+      },
+      {
+        id: 4,
+        name: '레트로 카세트',
+        diff: '보통',
+        colors: ['red', 'yellow', 'mint', 'blue', 'purple', 'orange'],
+        build() {
+          const plates = [];
+          const screws = [];
+          // Iconic wide retro cassette tape body
+          plates.push({ id: 'cass_body', type: 'box', size: [2.65, 1.72, 0.44], pos: [0, 0, 0], color: 0xffecd1, opacity: 1, unbreakable: true });
+          // Bottom thicker magnetic head trapezoid strip
+          plates.push({ id: 'cass_bot', type: 'box', size: [1.85, 0.34, 0.52], pos: [0, -0.72, 0], color: 0x3b4252, opacity: 1, unbreakable: true });
+          // Dark window strip with TWO circular tape reels (front & back!)
+          plates.push({ id: 'win_f', type: 'box', size: [1.55, 0.54, 0.08], pos: [0, 0.08, 0.24], color: 0x2e3440, opacity: 1, unbreakable: true });
+          plates.push({ id: 'win_b', type: 'box', size: [1.55, 0.54, 0.08], pos: [0, 0.08, -0.24], color: 0x2e3440, opacity: 1, unbreakable: true });
+          [-0.48, 0.48].forEach((rx, i) => {
+            plates.push({ id: 'reel_f'+i, type: 'cyl', radius: 0.2, height: 0.56, pos: [rx, 0.08, 0], rot: [Math.PI/2,0,0], color: 0xffffff, opacity: 1, unbreakable: true });
+            plates.push({ id: 'reel_h'+i, type: 'cyl', radius: 0.1, height: 0.6, pos: [rx, 0.08, 0], rot: [Math.PI/2,0,0], color: 0xff6b8b, opacity: 1, unbreakable: true });
+          });
+
+          // Detachable pastel sticker label plates (front top, front sides, back top, top ridge)
+          const labels = [
+            { id: 'lbl_f', pos: [0, 0.56, 0.28], size: [2.25, 0.44, 0.08], n: [0,0,1], color: 0xff9eb5, offs: [[-0.85,0,0],[0,0,0],[0.85,0,0]] },
+            { id: 'lbl_b', pos: [0, 0.56, -0.28], size: [2.25, 0.44, 0.08], n: [0,0,-1], color: 0x99d9ff, offs: [[-0.85,0,0],[0,0,0],[0.85,0,0]] },
+            { id: 'lbl_fl', pos: [-1.04, 0.04, 0.28], size: [0.4, 0.52, 0.08], n: [0,0,1], color: 0xfff0a6, offs: [[0,0.14,0],[0,-0.14,0]] },
+            { id: 'lbl_fr', pos: [1.04, 0.04, 0.28], size: [0.4, 0.52, 0.08], n: [0,0,1], color: 0xfff0a6, offs: [[0,0.14,0],[0,-0.14,0]] },
+            { id: 'lbl_bl', pos: [-1.04, 0.04, -0.28], size: [0.4, 0.52, 0.08], n: [0,0,-1], color: 0xb8f2e6, offs: [[0,0.14,0],[0,-0.14,0]] },
+            { id: 'lbl_br', pos: [1.04, 0.04, -0.28], size: [0.4, 0.52, 0.08], n: [0,0,-1], color: 0xb8f2e6, offs: [[0,0.14,0],[0,-0.14,0]] },
+          ];
+          labels.forEach(f => {
+            plates.push({ id: f.id, type: 'plate', size: f.size, pos: f.pos, color: f.color, opacity: 0.9, normal: f.n });
+            f.offs.forEach(off => screws.push({
+              plateId: f.id,
+              pos: [f.pos[0]+off[0]+f.n[0]*0.08, f.pos[1]+off[1]+f.n[1]*0.08, f.pos[2]+off[2]+f.n[2]*0.08],
+              normal: f.n, blockedBy: []
+            }));
+          });
+          // 14 label screws + 4 hidden screws behind lbl_f/lbl_b + 8 corner/reel screws + 4 edge screws = 30 total!
+          screws.push({ plateId: null, pos: [-0.48, 0.56, 0.25], normal: [0,0,1], blockedBy: ['lbl_f'], ice: true });
+          screws.push({ plateId: null, pos: [0.48, 0.56, 0.25], normal: [0,0,1], blockedBy: ['lbl_f'], star: true });
+          screws.push({ plateId: null, pos: [-0.48, 0.56, -0.25], normal: [0,0,-1], blockedBy: ['lbl_b'] });
+          screws.push({ plateId: null, pos: [0.48, 0.56, -0.25], normal: [0,0,-1], blockedBy: ['lbl_b'] });
+
+          [[-1.12,-0.62,0.26],[1.12,-0.62,0.26],[0,-0.62,0.28],[0,-0.62,-0.28],[-1.12,-0.62,-0.26],[1.12,-0.62,-0.26],[-0.48,0.08,0.32],[0.48,0.08,0.32]].forEach(p => {
+            screws.push({ plateId: null, pos: p, normal: [0,0,Math.sign(p[2])], blockedBy: [] });
+          });
+          [[-0.75,0.9,0],[0.75,0.9,0]].forEach(p => screws.push({ plateId: null, pos: p, normal: [0,1,0], blockedBy: [] }));
+          [[-1.36,0.2,0],[1.36,0.2,0]].forEach(p => screws.push({ plateId: null, pos: p, normal: [Math.sign(p[0]),0,0], blockedBy: [] }));
+          return { plates, screws };
+        }
+      },
+      {
+        id: 5,
+        name: '미니 카메라',
+        diff: '보통',
+        colors: ['red', 'yellow', 'mint', 'blue', 'purple', 'orange', 'pink'],
+        build() {
+          const plates = [];
+          const screws = [];
+          // Cute pastel mint retro camera body
+          plates.push({ id: 'cam_body', type: 'box', size: [2.25, 1.48, 0.92], pos: [0, -0.05, 0], color: 0xe6fff9, opacity: 1, unbreakable: true });
+          // Top viewfinder hump + shutter button + flash
+          plates.push({ id: 'cam_hump', type: 'box', size: [0.95, 0.36, 0.65], pos: [0, 0.84, 0], color: 0xd8f3dc, opacity: 1, unbreakable: true });
+          plates.push({ id: 'shutter', type: 'cyl', radius: 0.16, height: 0.18, pos: [-0.74, 0.78, 0.08], color: 0xff5b7f, opacity: 1, unbreakable: true });
+          plates.push({ id: 'flash', type: 'box', size: [0.46, 0.24, 0.08], pos: [0.76, 0.48, 0.48], color: 0xffe66d, opacity: 1, unbreakable: true });
+          // Protruding big round lens barrel!
+          plates.push({ id: 'lens_b', type: 'cyl', radius: 0.56, height: 0.55, pos: [0, -0.08, 0.65], rot: [Math.PI/2,0,0], color: 0x3b4252, opacity: 1, unbreakable: true });
+          plates.push({ id: 'lens_ring', type: 'torus', radius: 0.52, tube: 0.06, pos: [0, -0.08, 0.92], color: 0xc8d6e5, opacity: 1, unbreakable: true });
+          plates.push({ id: 'lens_g', type: 'cyl', radius: 0.42, height: 0.08, pos: [0, -0.08, 0.92], rot: [Math.PI/2,0,0], color: 0x48bfe3, opacity: 0.82, unbreakable: true });
+          // Back LCD screen
+          plates.push({ id: 'lcd', type: 'box', size: [1.35, 0.92, 0.06], pos: [-0.18, -0.08, -0.49], color: 0x2b2d42, opacity: 1, unbreakable: true });
+
+          // Detachable pastel camera plates (back LCD cover, left/right grips, bottom base, top plate = 15 screws)
+          const panels = [
+            { id: 'c_lcd', pos: [-0.18, -0.08, -0.58], size: [1.42, 0.98, 0.1], n: [0,0,-1], color: 0x99d9ff, offs: [[-0.45,0.28,0],[0.45,0.28,0],[-0.45,-0.28,0],[0.45,-0.28,0]] },
+            { id: 'c_px',  pos: [1.2, -0.05, 0], size: [0.12, 1.18, 0.72], n: [1,0,0], color: 0xffc6d9, offs: [[0,0.34,0],[0,-0.34,0]] },
+            { id: 'c_nx',  pos: [-1.2, -0.05, 0], size: [0.12, 1.18, 0.72], n: [-1,0,0], color: 0xffe49e, offs: [[0,0.34,0],[0,-0.34,0]] },
+            { id: 'c_ny',  pos: [0, -0.86, 0], size: [1.9, 0.12, 0.76], n: [0,-1,0], color: 0xd3b8ff, offs: [[-0.6,0,0],[0,0,0],[0.6,0,0]] },
+            { id: 'c_py',  pos: [0, 1.08, 0], size: [0.85, 0.1, 0.56], n: [0,1,0], color: 0xffcfa6, offs: [[-0.25,0,0],[0.25,0,0]] },
+          ];
+          panels.forEach(f => {
+            plates.push({ id: f.id, type: 'plate', size: f.size, pos: f.pos, color: f.color, opacity: 0.78, normal: f.n });
+            f.offs.forEach(off => screws.push({
+              plateId: f.id,
+              pos: [f.pos[0]+off[0]+f.n[0]*0.09, f.pos[1]+off[1]+f.n[1]*0.09, f.pos[2]+off[2]+f.n[2]*0.09],
+              normal: f.n, blockedBy: []
+            }));
+          });
+          // 13 above + 4 inner blocked + 4 front corner + 4 lens rim + 4 back right + 4 top/sides = 33 total!
+          screws.push({ plateId: null, pos: [-0.45, -0.08, -0.52], normal: [0,0,-1], blockedBy: ['c_lcd'], ice: true });
+          screws.push({ plateId: null, pos: [0.1, -0.08, -0.52], normal: [0,0,-1], blockedBy: ['c_lcd'], star: true });
+          screws.push({ plateId: null, pos: [1.14, -0.05, 0], normal: [1,0,0], blockedBy: ['c_px'] });
+          screws.push({ plateId: null, pos: [-1.14, -0.05, 0], normal: [-1,0,0], blockedBy: ['c_nx'] });
+
+          [[-0.86,0.44,0.5],[0.86,-0.5,0.5],[-0.86,-0.5,0.5],[0.86,0.12,0.5]].forEach(p => {
+            screws.push({ plateId: null, pos: p, normal: [0,0,1], blockedBy: [] });
+          });
+          for (let a = 0; a < 4; a++) {
+            const ang = (a * Math.PI / 2) + Math.PI / 4;
+            screws.push({ plateId: null, pos: [Math.cos(ang)*0.56, -0.08 + Math.sin(ang)*0.56, 0.96], normal: [0,0,1], blockedBy: [], star: a===0 });
+          }
+          [[0.78,0.3,-0.5],[0.78,-0.3,-0.5],[0.78,0,-0.5],[-0.78,0.78,-0.3]].forEach(p => {
+            screws.push({ plateId: null, pos: p, normal: [0,0,-1], blockedBy: [] });
+          });
+          [[-0.74,0.92,0.08],[0.74,0.76,0.1],[-0.35,0.78,-0.36],[0.35,0.78,-0.36]].forEach(p => {
+            screws.push({ plateId: null, pos: p, normal: [0,1,0], blockedBy: [], ice: p[0]>0.5 });
+          });
+          return { plates, screws };
+        }
+      },
+      {
+        id: 6,
+        name: '귀여운 로봇',
+        diff: '보통',
+        colors: ['red', 'yellow', 'mint', 'blue', 'purple', 'orange', 'pink'],
+        build() {
+          const plates = [];
+          const screws = [];
+          // Torso, head, antenna, cute arms & chunky feet!
+          plates.push({ id: 'torso', type: 'box', size: [1.52, 1.35, 1.05], pos: [0, -0.15, 0], color: 0xfff8f2, opacity: 1, unbreakable: true });
+          plates.push({ id: 'head', type: 'box', size: [1.18, 0.88, 0.92], pos: [0, 1.08, 0], color: 0xeef6ff, opacity: 1, unbreakable: true });
+          plates.push({ id: 'ant_s', type: 'cyl', radius: 0.05, height: 0.42, pos: [0, 1.68, 0], color: 0x94a3b8, opacity: 1, unbreakable: true });
+          plates.push({ id: 'ant_b', type: 'sphere', radius: 0.14, pos: [0, 1.92, 0], color: 0xff5b7f, opacity: 1, unbreakable: true });
+          // Glowing cute eyes + mouth
+          plates.push({ id: 'eye_l', type: 'cyl', radius: 0.15, height: 0.08, pos: [-0.28, 1.16, 0.48], rot: [Math.PI/2,0,0], color: 0x4cc9f0, opacity: 1, unbreakable: true });
+          plates.push({ id: 'eye_r', type: 'cyl', radius: 0.15, height: 0.08, pos: [0.28, 1.16, 0.48], rot: [Math.PI/2,0,0], color: 0x4cc9f0, opacity: 1, unbreakable: true });
+          plates.push({ id: 'mouth', type: 'box', size: [0.46, 0.1, 0.06], pos: [0, 0.86, 0.47], color: 0x3b4252, opacity: 1, unbreakable: true });
+          // Arms & Legs
+          plates.push({ id: 'arm_l', type: 'box', size: [0.42, 0.92, 0.48], pos: [-1.05, -0.1, 0], color: 0xd9f7f2, opacity: 1, unbreakable: true });
+          plates.push({ id: 'arm_r', type: 'box', size: [0.42, 0.92, 0.48], pos: [1.05, -0.1, 0], color: 0xd9f7f2, opacity: 1, unbreakable: true });
+          plates.push({ id: 'leg_l', type: 'box', size: [0.5, 0.52, 0.62], pos: [-0.42, -1.08, 0], color: 0xffe4ec, opacity: 1, unbreakable: true });
+          plates.push({ id: 'leg_r', type: 'box', size: [0.5, 0.52, 0.62], pos: [0.42, -1.08, 0], color: 0xffe4ec, opacity: 1, unbreakable: true });
+
+          // Detachable armor plates (chest, backpack, head back, ear caps)
+          const armor = [
+            { id: 'r_chest', pos: [0, -0.12, 0.6], size: [1.15, 0.92, 0.12], n: [0,0,1], color: 0xffd166, offs: [[-0.36,0.26,0],[0.36,0.26,0],[-0.36,-0.26,0],[0.36,-0.26,0]] },
+            { id: 'r_back',  pos: [0, -0.12, -0.6], size: [1.18, 1.0, 0.14], n: [0,0,-1], color: 0xb8e6ff, offs: [[-0.36,0.28,0],[0.36,0.28,0],[-0.36,-0.28,0],[0.36,-0.28,0]] },
+            { id: 'r_hback', pos: [0, 1.08, -0.54], size: [0.88, 0.62, 0.1], n: [0,0,-1], color: 0xd3b8ff, offs: [[-0.24,0,0],[0.24,0,0]] },
+            { id: 'r_top',   pos: [0, 1.56, 0], size: [0.82, 0.1, 0.62], n: [0,1,0], color: 0xffc6d9, offs: [[-0.25,0,0],[0.25,0,0]] },
+          ];
+          armor.forEach(f => {
+            plates.push({ id: f.id, type: 'plate', size: f.size, pos: f.pos, color: f.color, opacity: 0.82, normal: f.n });
+            f.offs.forEach(off => screws.push({
+              plateId: f.id,
+              pos: [f.pos[0]+off[0]+f.n[0]*0.1, f.pos[1]+off[1]+f.n[1]*0.1, f.pos[2]+off[2]+f.n[2]*0.1],
+              normal: f.n, blockedBy: []
+            }));
+          });
+          // 12 armor screws + 6 hidden inner screws + 18 limb/head/foot screws = 36 total!
+          [
+            { pos: [-0.28,-0.12,0.55], n:[0,0,1], blk:['r_chest'], ice:true },
+            { pos: [0.28,-0.12,0.55], n:[0,0,1], blk:['r_chest'], star:true },
+            { pos: [-0.28,-0.12,-0.55], n:[0,0,-1], blk:['r_back'] },
+            { pos: [0.28,-0.12,-0.55], n:[0,0,-1], blk:['r_back'], ice:true },
+            { pos: [0,1.08,-0.48], n:[0,0,-1], blk:['r_hback'], star:true },
+            { pos: [0,1.5,0], n:[0,1,0], blk:['r_top'] },
+          ].forEach(s => screws.push({ plateId: null, pos: s.pos, normal: s.n, blockedBy: s.blk, ice: s.ice, star: s.star }));
+
+          [
+            // Arms
+            { pos: [-1.3,0.18,0], n:[-1,0,0] }, { pos: [-1.3,-0.32,0], n:[-1,0,0] },
+            { pos: [1.3,0.18,0], n:[1,0,0] },  { pos: [1.3,-0.32,0], n:[1,0,0] },
+            { pos: [-1.05,-0.1,0.28], n:[0,0,1] }, { pos: [1.05,-0.1,0.28], n:[0,0,1] },
+            { pos: [-1.05,-0.1,-0.28], n:[0,0,-1] }, { pos: [1.05,-0.1,-0.28], n:[0,0,-1] },
+            // Head ears & cheeks
+            { pos: [-0.64,1.08,0], n:[-1,0,0] }, { pos: [0.64,1.08,0], n:[1,0,0] },
+            { pos: [-0.46,0.92,0.48], n:[0,0,1] }, { pos: [0.46,0.92,0.48], n:[0,0,1] },
+            // Feet bottom & front
+            { pos: [-0.42,-1.38,0], n:[0,-1,0] }, { pos: [0.42,-1.38,0], n:[0,-1,0] },
+            { pos: [-0.42,-1.08,0.34], n:[0,0,1] }, { pos: [0.42,-1.08,0.34], n:[0,0,1] },
+            { pos: [-0.42,-1.08,-0.34], n:[0,0,-1] }, { pos: [0.42,-1.08,-0.34], n:[0,0,-1] },
+          ].forEach(s => screws.push({ plateId: null, pos: s.pos, normal: s.n, blockedBy: [] }));
+          return { plates, screws };
+        }
+      },
+      {
+        id: 7,
+        name: '아이스크림 트럭',
+        diff: '어려움',
+        colors: ['red', 'yellow', 'mint', 'blue', 'purple', 'orange', 'pink'],
+        build() {
+          const plates = [];
+          const screws = [];
+          // Cute pastel food truck body + giant rooftop ice cream scoop!
+          plates.push({ id: 'tr_body', type: 'box', size: [2.85, 1.55, 1.38], pos: [0, -0.1, 0], color: 0xfff5f8, opacity: 1, unbreakable: true });
+          plates.push({ id: 'tr_cab', type: 'box', size: [0.55, 0.72, 1.15], pos: [1.52, -0.45, 0], color: 0xe6f4ff, opacity: 1, unbreakable: true });
+          plates.push({ id: 'tr_win', type: 'box', size: [1.35, 0.62, 0.08], pos: [-0.22, 0.14, 0.71], color: 0x7bdff2, opacity: 0.8, unbreakable: true });
+          plates.push({ id: 'tr_awn', type: 'box', size: [1.55, 0.14, 0.36], pos: [-0.22, 0.56, 0.84], rot: [0.35, 0, 0], color: 0xff8fab, opacity: 1, unbreakable: true });
+          // Rooftop giant ice cream cone & scoop!
+          plates.push({ id: 'cone', type: 'cone', radius: 0.24, height: 0.55, pos: [-0.35, 0.94, 0], rot: [Math.PI,0,0], color: 0xf4a261, opacity: 1, unbreakable: true });
+          plates.push({ id: 'scoop1', type: 'sphere', radius: 0.32, pos: [-0.35, 1.24, 0], color: 0xff99c8, opacity: 1, unbreakable: true });
+          plates.push({ id: 'scoop2', type: 'sphere', radius: 0.22, pos: [-0.35, 1.56, 0], color: 0xfcf6bd, opacity: 1, unbreakable: true });
+          // 4 wheels
+          const wheels = [[0.92,-0.88,0.72],[0.92,-0.88,-0.72],[-0.92,-0.88,0.72],[-0.92,-0.88,-0.72]];
+          wheels.forEach((p,i)=> {
+            plates.push({ id:'tw'+i, type:'cyl', radius:0.32, height:0.22, pos:p, rot:[Math.PI/2,0,0], color:0x2f3640, opacity:1, unbreakable:true });
+            plates.push({ id:'th'+i, type:'cyl', radius:0.15, height:0.24, pos:p, rot:[Math.PI/2,0,0], color:0xffffff, opacity:1, unbreakable:true });
+          });
+
+          // Detachable outer plates (front panel, back side wall, roof panel, rear door, undercarriage = 20 screws)
+          const outer = [
+            { id: 'tp_nz', pos: [-0.2, -0.08, -0.78], size: [2.15, 1.18, 0.12], n: [0,0,-1], color: 0xb8f2e6, offs: [[-0.7,0.34,0],[0.7,0.34,0],[-0.7,-0.34,0],[0.7,-0.34,0]] },
+            { id: 'tp_pz', pos: [-0.22, -0.45, 0.78], size: [1.32, 0.42, 0.1], n: [0,0,1], color: 0xffe4a6, offs: [[-0.42,0,0],[0,0,0],[0.42,0,0]] },
+            { id: 'tp_nx', pos: [-1.52, -0.1, 0], size: [0.12, 1.22, 1.1], n: [-1,0,0], color: 0xd3b8ff, offs: [[0,0.35,0.32],[0,-0.35,-0.32],[0,0.35,-0.32],[0,-0.35,0.32]] },
+            { id: 'tp_py', pos: [0.55, 0.75, 0], size: [1.28, 0.12, 1.12], n: [0,1,0], color: 0x99d9ff, offs: [[-0.36,0,0.3],[0.36,0,-0.3],[0.36,0,0.3]] },
+            { id: 'tp_ny', pos: [0, -0.94, 0], size: [1.3, 0.12, 1.18], n: [0,-1,0], color: 0xffcfa6, offs: [[-0.38,0,0.34],[0.38,0,-0.34],[-0.38,0,-0.34],[0.38,0,0.34]] },
+          ];
+          outer.forEach(f => {
+            plates.push({ id: f.id, type: 'plate', size: f.size, pos: f.pos, color: f.color, opacity: 0.78, normal: f.n });
+            f.offs.forEach((off, oi) => screws.push({
+              plateId: f.id,
+              pos: [f.pos[0]+off[0]+f.n[0]*0.1, f.pos[1]+off[1]+f.n[1]*0.1, f.pos[2]+off[2]+f.n[2]*0.1],
+              normal: f.n, blockedBy: [],
+              ice: oi === 1 && f.id !== 'tp_pz',
+              star: oi === 0 && (f.id === 'tp_nz' || f.id === 'tp_ny'),
+            }));
+          });
+          // 18 outer screws above + 10 blocked inner screws + 14 exposed details = 42 total!
+          [
+            { pos: [-0.6,-0.08,-0.71], n:[0,0,-1], blk:['tp_nz'] },
+            { pos: [0.2,-0.08,-0.71], n:[0,0,-1], blk:['tp_nz'], star:true },
+            { pos: [-0.22,-0.45,0.71], n:[0,0,1], blk:['tp_pz'] },
+            { pos: [-1.45,0.1,0], n:[-1,0,0], blk:['tp_nx'] },
+            { pos: [-1.45,-0.3,0], n:[-1,0,0], blk:['tp_nx'], ice:true },
+            { pos: [0.55,0.68,0], n:[0,1,0], blk:['tp_py'] },
+            { pos: [-0.2,-0.88,0.2], n:[0,-1,0], blk:['tp_ny'] },
+            { pos: [0.2,-0.88,-0.2], n:[0,-1,0], blk:['tp_ny'], star:true },
+            { pos: [1.0,0.4,0.72], n:[0,0,1], blk:[] },
+            { pos: [1.0,0.4,-0.72], n:[0,0,-1], blk:[] },
+          ].forEach(s => screws.push({ plateId: null, pos: s.pos, normal: s.n, blockedBy: s.blk, ice: s.ice, star: s.star }));
+
+          wheels.forEach(p => screws.push({ plateId: null, pos: [p[0], p[1], p[2] + (p[2]>0?0.16:-0.16)], normal: [0,0,Math.sign(p[2])], blockedBy: [] }));
+          [
+            { pos: [1.84,-0.45,0.32], n:[1,0,0] }, { pos: [1.84,-0.45,-0.32], n:[1,0,0] },
+            { pos: [1.5,-0.06,0.3], n:[0,1,0] },   { pos: [1.5,-0.06,-0.3], n:[0,1,0] },
+            { pos: [-1.1,0.74,0.32], n:[0,1,0] },  { pos: [-1.1,0.74,-0.32], n:[0,1,0] },
+            { pos: [1.05,-0.1,0.74], n:[0,0,1] },  { pos: [-1.1,0.2,0.74], n:[0,0,1] },
+            { pos: [-1.1,-0.35,0.74], n:[0,0,1] }, { pos: [1.05,-0.1,-0.74], n:[0,0,-1] },
+          ].forEach(s => screws.push({ plateId: null, pos: s.pos, normal: s.n, blockedBy: [] }));
+          return { plates, screws };
+        }
+      },
+      {
+        id: 8,
+        name: '로켓 우주선',
+        diff: '어려움',
+        colors: ['red', 'yellow', 'mint', 'blue', 'purple', 'orange', 'pink', 'lime'],
+        build() {
+          const plates = [];
+          const screws = [];
+          // Cute white & red rocket ship with nosecone, round portholes, 4 fins & glowing thruster!
+          plates.push({ id: 'rk_body', type: 'cyl', radius: 0.88, height: 2.15, pos: [0, -0.05, 0], color: 0xfefefe, opacity: 1, unbreakable: true, seg: 28 });
+          plates.push({ id: 'rk_nose', type: 'cone', radius: 0.89, height: 1.05, pos: [0, 1.54, 0], color: 0xff5b7f, opacity: 1, unbreakable: true, seg: 28 });
+          plates.push({ id: 'rk_nozzle', type: 'cyl', radius: 0.56, height: 0.42, pos: [0, -1.32, 0], color: 0x3b4252, opacity: 1, unbreakable: true });
+          plates.push({ id: 'rk_flame', type: 'cone', radius: 0.4, height: 0.65, pos: [0, -1.78, 0], rot: [Math.PI,0,0], color: 0xffbe0b, opacity: 0.88, unbreakable: true });
+          // Round porthole windows on +Z and -Z
+          plates.push({ id: 'ph_f', type: 'torus', radius: 0.3, tube: 0.06, pos: [0, 0.38, 0.88], color: 0xc2dfff, opacity: 1, unbreakable: true });
+          plates.push({ id: 'ph_fg', type: 'cyl', radius: 0.28, height: 0.08, pos: [0, 0.38, 0.86], rot: [Math.PI/2,0,0], color: 0x48bfe3, opacity: 0.85, unbreakable: true });
+          plates.push({ id: 'ph_b', type: 'torus', radius: 0.3, tube: 0.06, pos: [0, 0.38, -0.88], color: 0xc2dfff, opacity: 1, unbreakable: true });
+          plates.push({ id: 'ph_bg', type: 'cyl', radius: 0.28, height: 0.08, pos: [0, 0.38, -0.86], rot: [Math.PI/2,0,0], color: 0x48bfe3, opacity: 0.85, unbreakable: true });
+          // 4 Booster fins
+          const fins = [
+            { id:'fin_px', pos:[1.02,-0.68,0], size:[0.62,0.85,0.14], color:0xff8fab, n:[0,0,1] },
+            { id:'fin_nx', pos:[-1.02,-0.68,0], size:[0.62,0.85,0.14], color:0xff8fab, n:[0,0,1] },
+            { id:'fin_pz', pos:[0,-0.68,1.02], size:[0.14,0.85,0.62], color:0x99d9ff, n:[1,0,0] },
+            { id:'fin_nz', pos:[0,-0.68,-1.02], size:[0.14,0.85,0.62], color:0x99d9ff, n:[1,0,0] },
+          ];
+          fins.forEach(f => {
+            plates.push({ id: f.id, type: 'plate', size: f.size, pos: f.pos, color: f.color, opacity: 0.92, normal: f.n });
+            // 2 screws per side of each fin = 16 screws!
+            const perp = f.n[2] ? 0.12 : 0.12;
+            if (f.n[2]) {
+              screws.push({ plateId: f.id, pos: [f.pos[0], f.pos[1]+0.22, perp], normal: [0,0,1], blockedBy: [] });
+              screws.push({ plateId: f.id, pos: [f.pos[0], f.pos[1]-0.22, perp], normal: [0,0,1], blockedBy: [], ice: f.id==='fin_px' });
+              screws.push({ plateId: f.id, pos: [f.pos[0], f.pos[1]+0.22, -perp], normal: [0,0,-1], blockedBy: [] });
+              screws.push({ plateId: f.id, pos: [f.pos[0], f.pos[1]-0.22, -perp], normal: [0,0,-1], blockedBy: [], star: f.id==='fin_nx' });
+            } else {
+              screws.push({ plateId: f.id, pos: [perp, f.pos[1]+0.22, f.pos[2]], normal: [1,0,0], blockedBy: [] });
+              screws.push({ plateId: f.id, pos: [perp, f.pos[1]-0.22, f.pos[2]], normal: [1,0,0], blockedBy: [], ice: f.id==='fin_pz' });
+              screws.push({ plateId: f.id, pos: [-perp, f.pos[1]+0.22, f.pos[2]], normal: [-1,0,0], blockedBy: [] });
+              screws.push({ plateId: f.id, pos: [-perp, f.pos[1]-0.22, f.pos[2]], normal: [-1,0,0], blockedBy: [], star: f.id==='fin_nz' });
+            }
+          });
+          // 4 curved-ish hatch shields around upper cylinder (16 screws)
+          const hatches = [
+            { id:'ht_pz', pos:[0,-0.32,0.96], size:[0.76,0.72,0.12], n:[0,0,1], color:0xffe49e, offs:[[-0.2,0.18,0],[0.2,0.18,0],[-0.2,-0.18,0],[0.2,-0.18,0]] },
+            { id:'ht_nz', pos:[0,-0.32,-0.96], size:[0.76,0.72,0.12], n:[0,0,-1], color:0xb8f2e6, offs:[[-0.2,0.18,0],[0.2,0.18,0],[-0.2,-0.18,0],[0.2,-0.18,0]] },
+            { id:'ht_px', pos:[0.96,0.22,0], size:[0.12,0.95,0.76], n:[1,0,0], color:0xd3b8ff, offs:[[0,0.28,0.2],[0,0.28,-0.2],[0,-0.28,0.2],[0,-0.28,-0.2]] },
+            { id:'ht_nx', pos:[-0.96,0.22,0], size:[0.12,0.95,0.76], n:[-1,0,0], color:0xffcfa6, offs:[[0,0.28,0.2],[0,0.28,-0.2],[0,-0.28,0.2],[0,-0.28,-0.2]] },
+          ];
+          hatches.forEach(f => {
+            plates.push({ id: f.id, type: 'plate', size: f.size, pos: f.pos, color: f.color, opacity: 0.78, normal: f.n });
+            f.offs.forEach(off => screws.push({
+              plateId: f.id,
+              pos: [f.pos[0]+off[0]+f.n[0]*0.1, f.pos[1]+off[1]+f.n[1]*0.1, f.pos[2]+off[2]+f.n[2]*0.1],
+              normal: f.n, blockedBy: []
+            }));
+          });
+          // 16 fin + 16 hatch + 8 hidden inner + 8 ring screws = 48 total!
+          [
+            { pos:[0,-0.32,0.91], n:[0,0,1], blk:['ht_pz'], star:true },
+            { pos:[0,-0.32,-0.91], n:[0,0,-1], blk:['ht_nz'], star:true },
+            { pos:[0.91,0.35,0], n:[1,0,0], blk:['ht_px'], ice:true },
+            { pos:[0.91,0.05,0], n:[1,0,0], blk:['ht_px'] },
+            { pos:[-0.91,0.35,0], n:[-1,0,0], blk:['ht_nx'], ice:true },
+            { pos:[-0.91,0.05,0], n:[-1,0,0], blk:['ht_nx'] },
+            { pos:[0,-0.1,0.91], n:[0,0,1], blk:['ht_pz'] },
+            { pos:[0,-0.1,-0.91], n:[0,0,-1], blk:['ht_nz'] },
+          ].forEach(s => screws.push({ plateId: null, pos: s.pos, normal: s.n, blockedBy: s.blk, ice: s.ice, star: s.star }));
+
+          for (let i = 0; i < 8; i++) {
+            const ang = (i * Math.PI) / 4;
+            const x = Math.cos(ang) * 0.92;
+            const z = Math.sin(ang) * 0.92;
+            screws.push({ plateId: null, pos: [x, 0.85, z], normal: [Math.cos(ang), 0, Math.sin(ang)], blockedBy: [] });
+          }
+          return { plates, screws };
+        }
+      },
+      {
+        id: 9,
+        name: '레트로 게임기',
+        diff: '마스터',
+        colors: ['red', 'yellow', 'mint', 'blue', 'purple', 'orange', 'pink', 'lime'],
+        build() {
+          const plates = [];
+          const screws = [];
+          // Mini retro arcade cabinet!
+          plates.push({ id: 'arc_base', type: 'box', size: [1.95, 1.48, 1.68], pos: [0, -0.52, 0], color: 0xf4f0ff, opacity: 1, unbreakable: true });
+          plates.push({ id: 'arc_top',  type: 'box', size: [1.95, 1.28, 1.15], pos: [0, 0.72, -0.26], color: 0xeef6ff, opacity: 1, unbreakable: true });
+          plates.push({ id: 'arc_marq', type: 'box', size: [1.92, 0.38, 0.42], pos: [0, 1.32, 0.24], color: 0xffd166, opacity: 1, unbreakable: true });
+          // Screen + Control deck + Joystick + Arcade buttons!
+          plates.push({ id: 'arc_scr',  type: 'box', size: [1.46, 0.92, 0.08], pos: [0, 0.68, 0.34], color: 0x1e293b, opacity: 1, unbreakable: true });
+          plates.push({ id: 'arc_deck', type: 'box', size: [1.92, 0.18, 0.78], pos: [0, 0.18, 0.62], color: 0xd9f7f2, opacity: 1, unbreakable: true });
+          plates.push({ id: 'joy_s',    type: 'cyl', radius: 0.05, height: 0.32, pos: [-0.46, 0.38, 0.72], color: 0x94a3b8, opacity: 1, unbreakable: true });
+          plates.push({ id: 'joy_b',    type: 'sphere', radius: 0.15, pos: [-0.46, 0.56, 0.72], color: 0xff0000, opacity: 1, unbreakable: true });
+          [[0.22,0.3,0.74,0x00c853],[0.54,0.3,0.68,0x0057ff],[0.42,0.3,0.88,0xffe600]].forEach(([x,y,z,c],i)=> {
+            plates.push({ id:'ab'+i, type:'cyl', radius:0.11, height:0.1, pos:[x,y,z], color:c, opacity:1, unbreakable:true });
+          });
+
+          // Layer 1 outer detachable side/back/bottom plates (24 screws)
+          const l1 = [
+            { id: 'ap_px1', pos: [1.08, -0.45, 0], size: [0.12, 1.18, 1.38], n: [1,0,0], color: 0xffb3c9, offs: [[0,0.36,0.44],[0,0.36,-0.44],[0,-0.36,0.44],[0,-0.36,-0.44]] },
+            { id: 'ap_nx1', pos: [-1.08, -0.45, 0], size: [0.12, 1.18, 1.38], n: [-1,0,0], color: 0x99d9ff, offs: [[0,0.36,0.44],[0,0.36,-0.44],[0,-0.36,0.44],[0,-0.36,-0.44]] },
+            { id: 'ap_nz1', pos: [0, -0.1, -0.96], size: [1.55, 1.65, 0.12], n: [0,0,-1], color: 0xffe49e, offs: [[-0.5,0.55,0],[0.5,0.55,0],[-0.5,-0.55,0],[0.5,-0.55,0]] },
+            { id: 'ap_pz1', pos: [0, -0.58, 0.94], size: [1.55, 0.95, 0.12], n: [0,0,1], color: 0xb8f2e6, offs: [[-0.5,0.28,0],[0.5,0.28,0],[-0.5,-0.28,0],[0.5,-0.28,0]] },
+            { id: 'ap_ny1', pos: [0, -1.36, 0], size: [1.55, 0.12, 1.35], n: [0,-1,0], color: 0xd3b8ff, offs: [[-0.48,0,0.42],[0.48,0,0.42],[-0.48,0,-0.42],[0.48,0,-0.42]] },
+            { id: 'ap_py1', pos: [0, 1.46, -0.24], size: [1.52, 0.12, 0.92], n: [0,1,0], color: 0xffcfa6, offs: [[-0.48,0,0.26],[0.48,0,0.26],[-0.48,0,-0.26],[0.48,0,-0.26]] },
+          ];
+          l1.forEach((f, idx) => {
+            plates.push({ id: f.id, type: 'plate', size: f.size, pos: f.pos, color: f.color, opacity: 0.72, normal: f.n });
+            f.offs.forEach((off, oi) => screws.push({
+              plateId: f.id,
+              pos: [f.pos[0]+off[0]+f.n[0]*0.1, f.pos[1]+off[1]+f.n[1]*0.1, f.pos[2]+off[2]+f.n[2]*0.1],
+              normal: f.n, blockedBy: [],
+              ice: (idx + oi) % 6 === 0,
+              star: oi === 0,
+            }));
+          });
+
+          // Layer 2 middle plates behind side/back/front (12 screws)
+          const l2 = [
+            { id: 'ap_px2', pos: [1.01, -0.45, 0], size: [0.1, 0.78, 0.92], n: [1,0,0], color: 0xffffff, blk: ['ap_px1'], offs: [[0,0,0.26],[0,0,-0.26]] },
+            { id: 'ap_nx2', pos: [-1.01, -0.45, 0], size: [0.1, 0.78, 0.92], n: [-1,0,0], color: 0xffffff, blk: ['ap_nx1'], offs: [[0,0,0.26],[0,0,-0.26]] },
+            { id: 'ap_nz2', pos: [0, -0.1, -0.88], size: [1.15, 1.05, 0.1], n: [0,0,-1], color: 0xffffff, blk: ['ap_nz1'], offs: [[-0.32,0,0],[0.32,0,0]] },
+            { id: 'ap_pz2', pos: [0, -0.58, 0.87], size: [1.12, 0.65, 0.1], n: [0,0,1], color: 0xffffff, blk: ['ap_pz1'], offs: [[-0.32,0,0],[0.32,0,0]] },
+            { id: 'ap_ny2', pos: [0, -1.29, 0], size: [1.12, 0.1, 0.95], n: [0,-1,0], color: 0xffeef6, blk: ['ap_ny1'], offs: [[-0.3,0,0],[0.3,0,0],[0,0,0.28],[0,0,-0.28]] },
+          ];
+          l2.forEach(f => {
+            plates.push({ id: f.id, type: 'plate', size: f.size, pos: f.pos, color: f.color, opacity: 0.9, normal: f.n });
+            f.offs.forEach(off => screws.push({
+              plateId: f.id,
+              pos: [f.pos[0]+off[0]+f.n[0]*0.09, f.pos[1]+off[1]+f.n[1]*0.09, f.pos[2]+off[2]+f.n[2]*0.09],
+              normal: f.n, blockedBy: f.blk,
+            }));
+          });
+
+          // Layer 3 core screws (5) + 13 marquee/screen/side-top screws = 18 -> GRAND TOTAL 54!!
+          [
+            { pos: [1.0,-0.45,0], n:[1,0,0], blk:['ap_px1','ap_px2'], star:true },
+            { pos: [-1.0,-0.45,0], n:[-1,0,0], blk:['ap_nx1','ap_nx2'], star:true },
+            { pos: [0,-0.1,-0.84], n:[0,0,-1], blk:['ap_nz1','ap_nz2'], star:true },
+            { pos: [0,-0.58,0.84], n:[0,0,1], blk:['ap_pz1','ap_pz2'], star:true },
+            { pos: [0,-1.26,0], n:[0,-1,0], blk:['ap_ny1','ap_ny2'], star:true },
+            // Upper marquee, screen bezel & top sides
+            { pos: [-0.72,1.32,0.48], n:[0,0,1], blk:[] }, { pos: [0.72,1.32,0.48], n:[0,0,1], blk:[] },
+            { pos: [0,1.32,0.48], n:[0,0,1], blk:[], ice:true },
+            { pos: [-0.82,0.68,0.34], n:[0,0,1], blk:[] }, { pos: [0.82,0.68,0.34], n:[0,0,1], blk:[] },
+            { pos: [1.02,0.72,-0.2], n:[1,0,0], blk:[] }, { pos: [1.02,0.72,-0.58], n:[1,0,0], blk:[] },
+            { pos: [-1.02,0.72,-0.2], n:[-1,0,0], blk:[] }, { pos: [-1.02,0.72,-0.58], n:[-1,0,0], blk:[] },
+            { pos: [0.78,0.22,0.92], n:[0,0,1], blk:[] }, { pos: [-0.78,0.22,0.92], n:[0,0,1], blk:[] },
+            { pos: [0,1.08,-0.88], n:[0,0,-1], blk:[] }, { pos: [0,1.38,0.2], n:[0,1,0], blk:[] },
+          ].forEach(s => screws.push({ plateId: null, pos: s.pos, normal: s.n, blockedBy: s.blk, ice: s.ice, star: s.star }));
+
+          return { plates, screws };
+        }
+      }
+    ];
+
+    // -----------------------------
+    // Three.js Setup
+    // -----------------------------
+    const canvasWrap = document.getElementById('canvas-wrap');
+    const gameCanvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas: gameCanvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.LinearEncoding;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+    let camDist = 6.2;
+    let targetCamDist = 6.2;
+    camera.position.set(0, 0.35, camDist);
+
+    // Lighting for bright glossy pastel look
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xf2f2f2, 0.95);
+    scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    keyLight.position.set(5, 8, 9);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 25;
+    keyLight.shadow.radius = 4;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xffffff, 0.45);
+    rimLight.position.set(-6, -3, -5);
+    scene.add(rimLight);
+
+    const fillLight = new THREE.PointLight(0xffffff, 0.35, 22);
+    fillLight.position.set(-5, 4, 6);
+    scene.add(fillLight);
+
+    // Floating background sparkles
+    const bgGroup = new THREE.Group();
+    scene.add(bgGroup);
+    const sparkleGeo = new THREE.SphereGeometry(0.055, 10, 10);
+    const sparkleColors = [0xffb3c6, 0xffe082, 0x99f0e6, 0xa8c8ff, 0xd8b4fe];
+    for (let i = 0; i < 28; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: sparkleColors[i % sparkleColors.length],
+        transparent: true,
+        opacity: 0.45 + Math.random() * 0.25
+      });
+      const m = new THREE.Mesh(sparkleGeo, mat);
+      const r = 3.6 + Math.random() * 3.8;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = (Math.random() - 0.5) * Math.PI * 0.85;
+      m.position.set(
+        r * Math.cos(phi) * Math.cos(theta),
+        r * Math.sin(phi),
+        -2.5 - Math.random() * 4.5
+      );
+      m.userData = { baseY: m.position.y, speed: 0.5 + Math.random() * 1.1, phase: Math.random() * Math.PI * 2 };
+      const sc = 0.6 + Math.random() * 1.5;
+      m.scale.set(sc, sc, sc);
+      bgGroup.add(m);
+    }
+
+    // Pivot group for true 360° tumbling!
+    const pivot = new THREE.Group();
+    scene.add(pivot);
+
+    // Helpers for Rounded Box geometry
+    function createRoundedBoxGeo(w, h, d, r = 0.08, smoothness = 3) {
+      const shape = new THREE.Shape();
+      const hw = w / 2 - r;
+      const hh = h / 2 - r;
+      shape.moveTo(-hw, -hh - r);
+      shape.lineTo(hw, -hh - r);
+      shape.quadraticCurveTo(hw + r, -hh - r, hw + r, -hh);
+      shape.lineTo(hw + r, hh);
+      shape.quadraticCurveTo(hw + r, hh + r, hw, hh + r);
+      shape.lineTo(-hw, hh + r);
+      shape.quadraticCurveTo(-hw - r, hh + r, -hw - r, hh);
+      shape.lineTo(-hw - r, -hh);
+      shape.quadraticCurveTo(-hw - r, -hh - r, -hw, -hh - r);
+
+      const bevel = Math.min(r * 0.5, d * 0.3);
+      const depth = Math.max(0.02, d - bevel * 2);
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth,
+        bevelEnabled: true,
+        bevelSegments: smoothness,
+        steps: 1,
+        bevelSize: bevel,
+        bevelThickness: bevel,
+      });
+      geo.center();
+      return geo;
+    }
+
+    // Screw 3D Mesh Builder
+    const headGeo = new THREE.CylinderGeometry(0.072, 0.084, 0.052, 16);
+    const rimGeo = new THREE.TorusGeometry(0.077, 0.012, 8, 16);
+    const shaftGeo = new THREE.CylinderGeometry(0.028, 0.022, 0.14, 10);
+    const slotGeo = new THREE.BoxGeometry(0.086, 0.022, 0.022);
+    const hitGeo = new THREE.SphereGeometry(0.12, 8, 8); // precise touch target for ultra-dense micro-screws!
+    const slotMat = new THREE.MeshStandardMaterial({ color: 0x262936, roughness: 0.45, metalness: 0.65 });
+    const shaftMat = new THREE.MeshStandardMaterial({ color: 0xd0d7e3, roughness: 0.3, metalness: 0.8 });
+    const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+
+    const iceGeo = new THREE.BoxGeometry(0.19, 0.11, 0.19);
+    const iceMat = new THREE.MeshPhysicalMaterial({
+      color: 0xbff0ff,
+      roughness: 0.08,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.52,
+      clearcoat: 1,
+      clearcoatRoughness: 0.05,
+    });
+    const starRingGeo = new THREE.TorusGeometry(0.1, 0.013, 8, 18);
+    const starRingMat = new THREE.MeshStandardMaterial({
+      color: 0xffd166,
+      emissive: 0xffb703,
+      emissiveIntensity: 0.45,
+      roughness: 0.2,
+      metalness: 0.75,
+    });
+
+    function buildScrewMesh(colorKey, normalArr, opts = {}) {
+      const col = COLORS[colorKey];
+      const group = new THREE.Group();
+
+      const bodyMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(col.hex),
+      });
+
+      const head = new THREE.Mesh(headGeo, bodyMat);
+      head.position.y = 0.015;
+      head.castShadow = true;
+      group.add(head);
+
+      const rim = new THREE.Mesh(rimGeo, new THREE.MeshBasicMaterial({
+        color: new THREE.Color(col.dark),
+      }));
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = -0.008;
+      group.add(rim);
+
+      const s1 = new THREE.Mesh(slotGeo, slotMat);
+      s1.position.y = 0.036;
+      group.add(s1);
+      const s2 = new THREE.Mesh(slotGeo, slotMat);
+      s2.rotation.y = Math.PI / 2;
+      s2.position.y = 0.036;
+      group.add(s2);
+
+      const shaft = new THREE.Mesh(shaftGeo, shaftMat);
+      shaft.position.y = -0.068;
+      group.add(shaft);
+
+      // Large invisible tap target for comfortable thumb play
+      const hitbox = new THREE.Mesh(hitGeo, hitMat);
+      hitbox.position.y = 0.02;
+      group.add(hitbox);
+
+      // Orient along normal (default screw +Y points along normal)
+      const up = new THREE.Vector3(0, 1, 0);
+      const nVec = new THREE.Vector3(normalArr[0], normalArr[1], normalArr[2]).normalize();
+      group.quaternion.setFromUnitVectors(up, nVec);
+
+      let iceMesh = null;
+      if (opts.ice) {
+        iceMesh = new THREE.Mesh(iceGeo, iceMat.clone());
+        iceMesh.position.y = 0.04;
+        group.add(iceMesh);
+      }
+      if (opts.star) {
+        const starRing = new THREE.Mesh(starRingGeo, starRingMat);
+        starRing.rotation.x = Math.PI / 2;
+        starRing.position.y = -0.02;
+        group.add(starRing);
+      }
+      return { group, headMat: bodyMat, hitbox, iceMesh };
+    }
+
+    // -----------------------------
+    // Game State
+    // -----------------------------
+    let currentLevelIdx = 0;
+    let gamePhase = 'title'; // 'title' | 'playing' | 'win' | 'fail'
+    let platesMap = new Map();
+    let screwsList = [];
+    let flying3D = [];
+    let poppingPlates = [];
+
+    let toolboxes = [null, null]; // [{ color, filled: 0, elId }]
+    let toolboxQueue = [];        // array of color keys
+    let waitingSlots = [null, null, null, null, null, null, null]; // 7 slots
+    let bonusFilled = {}; // pre-credited screws per color from boosters
+    let score = 0;
+    let combo = 0;
+    let maxCombo = 0;
+    let boosters = { hint: 3, swap: 2, clear: 1 };
+    let hasRotatedOnce = false;
+    let hintTarget = null;
+    let hintTimer = 0;
+    let isBusyAnimating = false;
+    let xrayMode = false;
+    let iceMeltCounter = 0;
+    let winFailCheckTimer = null;
+
+    // Rotation / Input state
+    let isDragging = false;
+    let pointerDownPos = { x: 0, y: 0 };
+    let lastPointerPos = { x: 0, y: 0 };
+    let totalDragDist = 0;
+    let rotVelX = 0;
+    let rotVelY = 0;
+    let pinchStartDist = 0;
+    let pinchStartCam = 6.2;
+    let autoQuatTarget = null;
+    const activePointers = new Map();
+
+    // DOM refs
+    const progressFill = document.getElementById('progress-fill');
+    const progressText = document.getElementById('progress-text');
+    const scoreVal = document.getElementById('score-val');
+    const queueCount = document.getElementById('queue-count');
+    const waitingHolesEl = document.getElementById('waiting-holes');
+    const toastBanner = document.getElementById('toast-banner');
+    const dragHint = document.getElementById('drag-hint');
+    const btnLevelSelect = document.getElementById('btn-level-select');
+    const btnSound = document.getElementById('btn-sound');
+
+    // -----------------------------
+    // Toast Helper
+    // -----------------------------
+    let toastTimer = null;
+    function showToast(msg, duration = 1700) {
+      toastBanner.textContent = msg;
+      toastBanner.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastBanner.classList.remove('show'), duration);
+    }
+
+    // -----------------------------
+    // Load / Reset Level
+    // -----------------------------
+    function clearScenePivot() {
+      while (pivot.children.length > 0) {
+        const obj = pivot.children[0];
+        pivot.remove(obj);
+      }
+      platesMap.clear();
+      screwsList = [];
+      flying3D = [];
+      poppingPlates = [];
+      hintTarget = null;
+      hintTimer = 0;
+      autoQuatTarget = null;
+    }
+
+    function densifyScrews(plates, baseScrews, lvlId) {
+      const out = baseScrews.map(s => ({
+        ...s,
+        pos: [...s.pos],
+        normal: [...s.normal],
+        blockedBy: [...(s.blockedBy || [])],
+      }));
+      const plateLookup = new Map(plates.map(p => [p.id, p]));
+      const minDist = 0.185;
+      const isClear = (cand) => out.every(e => {
+        const dx = e.pos[0] - cand[0];
+        const dy = e.pos[1] - cand[1];
+        const dz = e.pos[2] - cand[2];
+        return Math.hypot(dx, dy, dz) >= minDist;
+      });
+
+      // Add extra crisp small screws neatly across every detachable plate!
+      const extraPerPlate = [];
+      plates.forEach(p => {
+        if (p.unbreakable || p.type !== 'plate' || !p.size || !p.normal || p.rot) return;
+        const n = p.normal;
+        const [sx, sy, sz] = p.size;
+        const [px, py, pz] = p.pos;
+        const faceOffset = (Math.abs(n[0]) > 0.5 ? sx : Math.abs(n[1]) > 0.5 ? sy : sz) / 2 + 0.045;
+        // Pick two tangent axes
+        const axes = [];
+        if (Math.abs(n[0]) < 0.5) axes.push({ idx: 0, span: sx });
+        if (Math.abs(n[1]) < 0.5) axes.push({ idx: 1, span: sy });
+        if (Math.abs(n[2]) < 0.5) axes.push({ idx: 2, span: sz });
+        if (axes.length !== 2) return;
+
+        const a0 = axes[0], a1 = axes[1];
+        const n0 = Math.max(2, Math.min(8, Math.floor((a0.span - 0.16) / 0.21) + 1));
+        const n1 = Math.max(2, Math.min(8, Math.floor((a1.span - 0.16) / 0.21) + 1));
+        const pad0 = Math.max(0.11, a0.span * 0.1);
+        const pad1 = Math.max(0.11, a1.span * 0.1);
+
+        // Find any blocker shared by existing screws on this plate
+        const existingOnPlate = out.filter(s => s.plateId === p.id);
+        const blk = existingOnPlate.length ? [...(existingOnPlate[0].blockedBy || [])] : [];
+
+        for (let i = 0; i < n0; i++) {
+          const u = n0 === 1 ? 0 : (-a0.span / 2 + pad0) + (i / (n0 - 1)) * (a0.span - pad0 * 2);
+          for (let j = 0; j < n1; j++) {
+            const v = n1 === 1 ? 0 : (-a1.span / 2 + pad1) + (j / (n1 - 1)) * (a1.span - pad1 * 2);
+            const pos = [px + n[0] * faceOffset, py + n[1] * faceOffset, pz + n[2] * faceOffset];
+            pos[a0.idx] += u;
+            pos[a1.idx] += v;
+            if (isClear(pos)) {
+              const cand = {
+                plateId: p.id,
+                pos,
+                normal: [...n],
+                blockedBy: blk,
+                ice: (lvlId >= 4 && ((i + j) % 7 === 0)),
+                star: ((i === 0 && j === n1 - 1) && lvlId >= 2),
+              };
+              out.push(cand);
+              extraPerPlate.push(cand);
+            }
+          }
+        }
+      });
+
+      // Guarantee total screw count is strictly divisible by 3!
+      while (out.length % 3 !== 0 && extraPerPlate.length > 0) {
+        const drop = extraPerPlate.pop();
+        const idx = out.indexOf(drop);
+        if (idx !== -1) out.splice(idx, 1);
+      }
+      return out;
+    }
+
+    function loadLevel(idx, keepPhaseTitle = false) {
+      clearTimeout(winFailCheckTimer);
+      clearScenePivot();
+      currentLevelIdx = (idx + LEVELS.length) % LEVELS.length;
+      const lvl = LEVELS[currentLevelIdx];
+
+      const raw = lvl.build();
+      const plates = raw.plates;
+      const screws = densifyScrews(plates, raw.screws, lvl.id);
+      const colorPool = makeBalancedColors(lvl.colors, screws.length);
+
+      // Build Plates
+      plates.forEach(p => {
+        let mesh;
+        if (p.type === 'core') {
+          const geo = new THREE.OctahedronGeometry(0.68, 1);
+          const mat = new THREE.MeshPhysicalMaterial({
+            color: p.color,
+            roughness: 0.14,
+            metalness: 0.2,
+            emissive: 0xff8bb7,
+            emissiveIntensity: 0.28,
+            clearcoat: 1,
+          });
+          mesh = new THREE.Mesh(geo, mat);
+        } else if (p.type === 'cyl') {
+          const geo = new THREE.CylinderGeometry(p.radius, p.radius, p.height, p.seg || 24);
+          const mat = new THREE.MeshPhysicalMaterial({
+            color: p.color,
+            roughness: p.opacity < 0.9 ? 0.16 : 0.3,
+            metalness: 0.1,
+            transparent: p.opacity < 1,
+            opacity: p.opacity,
+            clearcoat: 0.65,
+          });
+          mesh = new THREE.Mesh(geo, mat);
+          mesh.castShadow = p.opacity >= 0.9;
+          mesh.receiveShadow = true;
+        } else if (p.type === 'sphere') {
+          const geo = new THREE.SphereGeometry(p.radius, 20, 16);
+          const mat = new THREE.MeshPhysicalMaterial({
+            color: p.color,
+            roughness: 0.22,
+            metalness: 0.06,
+            transparent: p.opacity < 1,
+            opacity: p.opacity,
+            clearcoat: 0.8,
+          });
+          mesh = new THREE.Mesh(geo, mat);
+          mesh.castShadow = true;
+        } else if (p.type === 'torus') {
+          const geo = new THREE.TorusGeometry(p.radius, p.tube || 0.06, 14, 28);
+          const mat = new THREE.MeshPhysicalMaterial({
+            color: p.color,
+            roughness: 0.22,
+            metalness: 0.25,
+            clearcoat: 0.85,
+          });
+          mesh = new THREE.Mesh(geo, mat);
+        } else if (p.type === 'cone') {
+          const geo = new THREE.ConeGeometry(p.radius, p.height, p.seg || 24);
+          const mat = new THREE.MeshPhysicalMaterial({
+            color: p.color,
+            roughness: 0.26,
+            metalness: 0.08,
+            transparent: p.opacity < 1,
+            opacity: p.opacity,
+            clearcoat: 0.7,
+          });
+          mesh = new THREE.Mesh(geo, mat);
+          mesh.castShadow = true;
+        } else {
+          const minSide = Math.min(p.size[0], p.size[1], p.size[2]);
+          const rad = Math.min(p.type === 'plate' ? 0.12 : 0.11, minSide * 0.42);
+          const geo = createRoundedBoxGeo(p.size[0], p.size[1], p.size[2], Math.max(0.02, rad), 3);
+          const mat = new THREE.MeshPhysicalMaterial({
+            color: p.color,
+            roughness: p.opacity < 0.9 ? 0.18 : 0.34,
+            metalness: 0.04,
+            transparent: p.opacity < 1,
+            opacity: p.opacity,
+            clearcoat: p.opacity < 0.9 ? 0.95 : 0.4,
+            clearcoatRoughness: 0.12,
+          });
+          mesh = new THREE.Mesh(geo, mat);
+          mesh.castShadow = p.opacity >= 0.9;
+          mesh.receiveShadow = true;
+        }
+        mesh.position.set(p.pos[0], p.pos[1], p.pos[2]);
+        if (p.rot) mesh.rotation.set(p.rot[0], p.rot[1], p.rot[2]);
+        pivot.add(mesh);
+
+        platesMap.set(p.id, {
+          ...p,
+          mesh,
+          attached: true,
+          remainingScrews: 0,
+        });
+      });
+
+      // Build Screws
+      screws.forEach((s, i) => {
+        const colorKey = colorPool[i];
+        const built = buildScrewMesh(colorKey, s.normal, { ice: Boolean(s.ice), star: Boolean(s.star) });
+        built.group.position.set(s.pos[0], s.pos[1], s.pos[2]);
+        pivot.add(built.group);
+
+        const rec = {
+          id: i,
+          color: colorKey,
+          plateId: s.plateId,
+          blockedBy: s.blockedBy || [],
+          normal: new THREE.Vector3(s.normal[0], s.normal[1], s.normal[2]).normalize(),
+          basePos: new THREE.Vector3(s.pos[0], s.pos[1], s.pos[2]),
+          group: built.group,
+          headMat: built.headMat,
+          hitbox: built.hitbox,
+          removed: false,
+          frozen: Boolean(s.ice),
+          iceMesh: built.iceMesh,
+          isStar: Boolean(s.star),
+          jiggle: 0,
+          shine: 0,
+        };
+        built.hitbox.userData.screwId = i;
+        if (s.plateId && platesMap.has(s.plateId)) {
+          platesMap.get(s.plateId).remainingScrews++;
+        }
+        screwsList.push(rec);
+      });
+
+      // Build Toolbox Queue (3 screws per box)
+      const counts = {};
+      screwsList.forEach(s => { counts[s.color] = (counts[s.color] || 0) + 1; });
+      toolboxQueue = [];
+      Object.entries(counts).forEach(([col, cnt]) => {
+        const boxes = Math.round(cnt / 3);
+        for (let b = 0; b < boxes; b++) toolboxQueue.push(col);
+      });
+      // Shuffle queue
+      for (let i = toolboxQueue.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [toolboxQueue[i], toolboxQueue[j]] = [toolboxQueue[j], toolboxQueue[i]];
+      }
+
+      // Activate initial 2 toolboxes (prefer distinct colors if possible)
+      toolboxes = [null, null];
+      fillEmptyToolbox(0);
+      fillEmptyToolbox(1);
+
+      waitingSlots = [null, null, null, null, null, null, null];
+      bonusFilled = {};
+      score = 0;
+      combo = 0;
+      maxCombo = 0;
+      boosters = { hint: 3, swap: 2, clear: 1 };
+      isBusyAnimating = false;
+      xrayMode = false;
+      iceMeltCounter = 0;
+      const xb = document.getElementById('btn-xray'); if (xb) xb.classList.remove('active-toggle');
+
+      // Reset pleasant isometric angle
+      pivot.rotation.set(0.45, -0.58, 0);
+      rotVelX = 0;
+      rotVelY = 0;
+      const baseDist = lvl.id >= 9 ? 7.6 : lvl.id >= 7 ? 7.3 : lvl.id >= 6 ? 7.0 : lvl.id >= 3 ? 6.5 : 5.9;
+      targetCamDist = window.innerWidth < 420 ? baseDist + 0.65 : baseDist;
+      camDist = targetCamDist;
+
+      if (!keepPhaseTitle) {
+        gamePhase = 'playing';
+      }
+
+      updateHUD();
+      updateScrewBlockedVisuals();
+      btnLevelSelect.innerHTML = `<span>Lv.${lvl.id}</span>`;
+    }
+
+    function pickBestNextBoxColor() {
+      if (toolboxQueue.length === 0) return null;
+      const activeCols = new Set(toolboxes.filter(Boolean).map(t => t.color));
+
+      // Prefer a queued color that is in waiting slots and not currently active
+      for (let i = 0; i < toolboxQueue.length; i++) {
+        const c = toolboxQueue[i];
+        if (!activeCols.has(c) && waitingSlots.includes(c)) {
+          toolboxQueue.splice(i, 1);
+          return c;
+        }
+      }
+      // Prefer any distinct color that is currently unblocked on the model
+      for (let i = 0; i < toolboxQueue.length; i++) {
+        const c = toolboxQueue[i];
+        if (!activeCols.has(c) && screwsList.some(s => !s.removed && !isScrewBlocked(s) && s.color === c)) {
+          toolboxQueue.splice(i, 1);
+          return c;
+        }
+      }
+      // Otherwise prefer distinct color
+      for (let i = 0; i < toolboxQueue.length; i++) {
+        const c = toolboxQueue[i];
+        if (!activeCols.has(c)) {
+          toolboxQueue.splice(i, 1);
+          return c;
+        }
+      }
+      return toolboxQueue.shift();
+    }
+
+    function fillEmptyToolbox(slotIdx) {
+      if (toolboxes[slotIdx]) return;
+      while (toolboxQueue.length > 0) {
+        const nextCol = pickBestNextBoxColor();
+        if (!nextCol) break;
+        const pre = Math.min(3, bonusFilled[nextCol] || 0);
+        if (pre > 0) bonusFilled[nextCol] -= pre;
+        if (pre >= 3) {
+          // Box already satisfied via booster; skip straight to next box!
+          continue;
+        }
+        toolboxes[slotIdx] = { color: nextCol, filled: pre };
+        break;
+      }
+    }
+
+    function isScrewBlocked(s) {
+      if (!s.blockedBy || s.blockedBy.length === 0) return false;
+      return s.blockedBy.some(pid => {
+        const pl = platesMap.get(pid);
+        return pl && pl.attached;
+      });
+    }
+
+    function updateScrewBlockedVisuals() {
+      screwsList.forEach(s => {
+        if (s.removed) return;
+        const blk = isScrewBlocked(s);
+        if (blk) {
+          s.headMat.color.set(COLORS[s.color].dark);
+        } else {
+          s.headMat.color.set(COLORS[s.color].hex);
+        }
+      });
+    }
+
+    // -----------------------------
+    // HUD Rendering
+    // -----------------------------
+    function updateHUD() {
+      const total = screwsList.length;
+      const done = screwsList.filter(s => s.removed).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      progressFill.style.width = `${pct}%`;
+      progressText.textContent = `${done}/${total}`;
+      scoreVal.textContent = score.toLocaleString();
+      queueCount.textContent = toolboxQueue.length;
+
+      // Toolboxes
+      for (let i = 0; i < 2; i++) {
+        const el = document.getElementById(`toolbox-${i}`);
+        const tb = toolboxes[i];
+        if (!tb) {
+          el.className = 'toolbox-card empty-slot';
+          el.style.background = '';
+          el.innerHTML = `<span class="toolbox-label" style="color:var(--ink-muted);text-shadow:none;">완료!</span><div class="toolbox-holes"><div class="tb-hole"></div><div class="tb-hole"></div><div class="tb-hole"></div></div>`;
+        } else {
+          const c = COLORS[tb.color];
+          el.className = 'toolbox-card';
+          el.style.background = c.grad;
+          let holesHtml = '';
+          for (let h = 0; h < 3; h++) {
+            const filled = h < tb.filled;
+            holesHtml += `<div class="tb-hole">${filled ? `<div class="screw-token" style="background:${c.grad}"></div>` : ''}</div>`;
+          }
+          const lblStyle = tb.color === 'yellow' || tb.color === 'lime' ? 'style="color:#25324b;text-shadow:0 1px 0 rgba(255,255,255,0.65);"' : '';
+          el.innerHTML = `<span class="toolbox-label" ${lblStyle}>${c.name}</span><div class="toolbox-holes">${holesHtml}</div>`;
+        }
+      }
+
+      // Waiting holes
+      const filledWait = waitingSlots.filter(Boolean).length;
+      let wHtml = '';
+      for (let i = 0; i < waitingSlots.length; i++) {
+        const colKey = waitingSlots[i];
+        const danger = filledWait >= 4 && !colKey;
+        wHtml += `<div class="wait-hole ${danger ? 'danger' : ''}" data-wait-idx="${i}">` +
+                 (colKey ? `<div class="screw-token" style="background:${COLORS[colKey].grad}"></div>` : '') +
+                 `</div>`;
+      }
+      waitingHolesEl.innerHTML = wHtml;
+
+      // Boosters
+      document.getElementById('cnt-hint').textContent = boosters.hint;
+      document.getElementById('cnt-swap').textContent = boosters.swap;
+      document.getElementById('cnt-clear').textContent = boosters.clear;
+      document.getElementById('btn-hint').disabled = boosters.hint <= 0 || gamePhase !== 'playing';
+      document.getElementById('btn-swap').disabled = boosters.swap <= 0 || gamePhase !== 'playing';
+      document.getElementById('btn-clear').disabled = boosters.clear <= 0 || gamePhase !== 'playing' || !waitingSlots.some(Boolean);
+
+      btnSound.textContent = saveData.muted ? '🔇' : '🔊';
+    }
+
+    // -----------------------------
+    // Flying 2D Screw Token Helper
+    // -----------------------------
+    function projectToScreen(vec3World) {
+      const v = vec3World.clone().project(camera);
+      return {
+        x: (v.x * 0.5 + 0.5) * window.innerWidth,
+        y: (-v.y * 0.5 + 0.5) * window.innerHeight,
+      };
+    }
+
+    function launchFlyingToken(colorKey, fromX, fromY, toEl, onDone) {
+      const rect = toEl ? toEl.getBoundingClientRect() : { left: window.innerWidth/2, top: 100, width: 24, height: 24 };
+      const toX = rect.left + rect.width / 2;
+      const toY = rect.top + rect.height / 2;
+
+      const el = document.createElement('div');
+      el.className = 'flying-screw';
+      el.style.background = COLORS[colorKey].grad;
+      el.style.left = `${fromX}px`;
+      el.style.top = `${fromY}px`;
+      document.body.appendChild(el);
+
+      const start = performance.now();
+      const dur = 260;
+      const midX = (fromX + toX) / 2;
+      const midY = Math.min(fromY, toY) - 65;
+
+      function step(now) {
+        const t = Math.min(1, (now - start) / dur);
+        const e = 1 - Math.pow(1 - t, 3);
+        const inv = 1 - e;
+        const x = inv * inv * fromX + 2 * inv * e * midX + e * e * toX;
+        const y = inv * inv * fromY + 2 * inv * e * midY + e * e * toY;
+        const rot = e * 540;
+        const sc = 1 + Math.sin(t * Math.PI) * 0.28;
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        el.style.transform = `translate(-50%, -50%) rotate(${rot}deg) scale(${sc})`;
+        if (t < 1) {
+          requestAnimationFrame(step);
+        } else {
+          el.remove();
+          if (onDone) onDone();
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    // -----------------------------
+    // Core Screw Removal Logic
+    // -----------------------------
+    function handleScrewTap(screw) {
+      if (gamePhase !== 'playing' || screw.removed) return;
+
+      if (isScrewBlocked(screw)) {
+        SFX.blocked();
+        screw.jiggle = 1;
+        screw.blockedBy.forEach(pid => {
+          const pl = platesMap.get(pid);
+          if (pl && pl.attached) pl.pulse = 1;
+        });
+        showToast('🔒 겉에 있는 판의 나사를 먼저 풀어주세요!');
+        return;
+      }
+      if (screw.frozen) {
+        SFX.blocked();
+        screw.jiggle = 1;
+        showToast('🧊 얼음 나사! 다른 나사 2개를 풀면 녹아요!');
+        return;
+      }
+
+      const tbIdx = toolboxes.findIndex(t => t && t.color === screw.color && t.filled < 3);
+      let waitIdx = -1;
+      if (tbIdx === -1) {
+        waitIdx = waitingSlots.findIndex(w => w === null);
+        if (waitIdx === -1) {
+          SFX.blocked();
+          showToast('대기 슬롯이 가득 찼어요!');
+          return;
+        }
+      }
+
+      // Hide drag hint once engaged
+      if (!hasRotatedOnce) {
+        hasRotatedOnce = true;
+        dragHint.classList.add('hidden');
+      }
+      if (hintTarget === screw) hintTarget = null;
+
+      screw.removed = true;
+      SFX.unscrew();
+
+      // World position before animating
+      const worldPos = new THREE.Vector3();
+      screw.group.getWorldPosition(worldPos);
+      const scr = projectToScreen(worldPos);
+
+      // Update plate count
+      if (screw.plateId && platesMap.has(screw.plateId)) {
+        const pl = platesMap.get(screw.plateId);
+        pl.remainingScrews--;
+        if (pl.remainingScrews <= 0 && pl.attached) {
+          popPlate(pl);
+        }
+      }
+
+      // Melt ice on a frozen screw every 2 removals!
+      iceMeltCounter++;
+      if (iceMeltCounter % 2 === 0) {
+        const frozenOne = screwsList.find(sc => !sc.removed && sc.frozen && !isScrewBlocked(sc))
+                       || screwsList.find(sc => !sc.removed && sc.frozen);
+        if (frozenOne) {
+          frozenOne.frozen = false;
+          if (frozenOne.iceMesh) {
+            const wp = new THREE.Vector3();
+            frozenOne.group.getWorldPosition(wp);
+            const sp = projectToScreen(wp);
+            spawnConfetti(sp.x, sp.y, 12, ['#bff0ff', '#ffffff', '#72efdd']);
+            frozenOne.group.remove(frozenOne.iceMesh);
+            frozenOne.iceMesh = null;
+          }
+          showToast('💧 얼음이 녹아 나사가 풀렸어요!', 1100);
+        }
+      }
+
+      // Animate 3D screw spinning out along normal then launch 2D token
+      flying3D.push({
+        screw,
+        t: 0,
+        dur: 0.2,
+        startPos: screw.basePos.clone(),
+        dir: screw.normal.clone(),
+      });
+
+      // Reserve slot immediately
+      if (tbIdx !== -1) {
+        const tb = toolboxes[tbIdx];
+        tb.filled++;
+        combo++;
+        if (combo > maxCombo) maxCombo = combo;
+        score += (50 + combo * 10) * (screw.isStar ? 2 : 1);
+        if (screw.isStar) showToast('⭐ 별 나사 2배 보너스!', 1000);
+
+        const targetEl = document.getElementById(`toolbox-${tbIdx}`);
+        launchFlyingToken(screw.color, scr.x, scr.y, targetEl, () => {
+          updateHUD();
+          targetEl.classList.add('pop');
+          setTimeout(() => targetEl.classList.remove('pop'), 200);
+          if (tb.filled >= 3) {
+            completeToolbox(tbIdx);
+          } else {
+            scheduleWinFailCheck();
+          }
+        });
+      } else {
+        waitingSlots[waitIdx] = screw.color;
+        combo = 0;
+        score += 15;
+        const waitEl = waitingHolesEl.querySelector(`[data-wait-idx="${waitIdx}"]`);
+        launchFlyingToken(screw.color, scr.x, scr.y, waitEl, () => {
+          updateHUD();
+          scheduleWinFailCheck();
+        });
+      }
+
+      updateHUD();
+    }
+
+    function popPlate(pl) {
+      pl.attached = false;
+      SFX.platePop();
+      score += 80;
+
+      const worldPos = new THREE.Vector3();
+      pl.mesh.getWorldPosition(worldPos);
+      const scr = projectToScreen(worldPos);
+      spawnConfetti(scr.x, scr.y, 18, ['#ffffff', '#ffd166', '#2ec4b6', '#ff4d6d']);
+
+      const nArr = pl.normal || [0, 1, 0];
+      poppingPlates.push({
+        mesh: pl.mesh,
+        vel: new THREE.Vector3(nArr[0]*2.4, nArr[1]*2.4 + 1.2, nArr[2]*2.4),
+        rotVel: new THREE.Vector3((Math.random()-0.5)*5, (Math.random()-0.5)*5, (Math.random()-0.5)*5),
+        life: 1,
+      });
+
+      // Immediately refresh unblocked screws inside!
+      updateScrewBlockedVisuals();
+      showToast('✨ 판 분리 성공! 숨겨진 나사가 열렸어요!', 1350);
+    }
+
+    function completeToolbox(idx) {
+      const tb = toolboxes[idx];
+      if (!tb) return;
+      const el = document.getElementById(`toolbox-${idx}`);
+      const r = el.getBoundingClientRect();
+      spawnConfetti(r.left + r.width / 2, r.top + r.height / 2, 30, [COLORS[tb.color].hex, '#ffffff', '#ffd166']);
+      SFX.boxDone(combo);
+      score += 150 + combo * 15;
+
+      el.classList.add('complete-out');
+      setTimeout(() => {
+        toolboxes[idx] = null;
+        fillEmptyToolbox(idx);
+        updateHUD();
+        drainWaitingIntoToolboxes();
+      }, 220);
+    }
+
+    function drainWaitingIntoToolboxes() {
+      let moved = false;
+      for (let i = 0; i < waitingSlots.length; i++) {
+        const col = waitingSlots[i];
+        if (!col) continue;
+        const tbIdx = toolboxes.findIndex(t => t && t.color === col && t.filled < 3);
+        if (tbIdx !== -1) {
+          const fromEl = waitingHolesEl.querySelector(`[data-wait-idx="${i}"]`);
+          const fr = fromEl ? fromEl.getBoundingClientRect() : { left: window.innerWidth/2, top: window.innerHeight-100, width: 32, height: 32 };
+          waitingSlots[i] = null;
+          toolboxes[tbIdx].filled++;
+          moved = true;
+          const targetIdx = tbIdx;
+          const targetEl = document.getElementById(`toolbox-${targetIdx}`);
+          launchFlyingToken(col, fr.left + fr.width/2, fr.top + fr.height/2, targetEl, () => {
+            updateHUD();
+            if (toolboxes[targetIdx] && toolboxes[targetIdx].filled >= 3) {
+              completeToolbox(targetIdx);
+            } else {
+              scheduleWinFailCheck();
+            }
+          });
+        }
+      }
+      if (moved) {
+        updateHUD();
+      } else {
+        scheduleWinFailCheck();
+      }
+    }
+
+    function scheduleWinFailCheck() {
+      clearTimeout(winFailCheckTimer);
+      winFailCheckTimer = setTimeout(() => {
+        if (gamePhase !== 'playing') return;
+        const allRemoved = screwsList.every(s => s.removed);
+        const allBoxesDone = toolboxes.every(t => !t) && toolboxQueue.length === 0;
+        const allWaitEmpty = waitingSlots.every(w => !w);
+        if (allRemoved && (allBoxesDone || allWaitEmpty)) {
+          triggerWin();
+          return;
+        }
+        // Check fail: waiting slots full & none match active toolbox
+        const waitFull = waitingSlots.every(w => w !== null);
+        const canDrain = waitingSlots.some(col => toolboxes.some(t => t && t.color === col && t.filled < 3));
+        if (waitFull && !canDrain) {
+          triggerFail();
+        }
+      }, 320);
+    }
+
+    function triggerWin() {
+      gamePhase = 'win';
+      SFX.win();
+      const lvl = LEVELS[currentLevelIdx];
+      const usedBoosters = (3 - boosters.hint) + (2 - boosters.swap) + (1 - boosters.clear);
+      const stars = usedBoosters === 0 ? 3 : usedBoosters <= 2 ? 2 : 1;
+      saveData.stars[lvl.id] = Math.max(saveData.stars[lvl.id] || 0, stars);
+      if (score > saveData.bestScore) saveData.bestScore = score;
+      persistSave();
+
+      document.getElementById('win-level-name').textContent = `레벨 ${lvl.id} · ${lvl.name}`;
+      document.getElementById('win-score').textContent = score.toLocaleString();
+      document.getElementById('win-combo').textContent = maxCombo;
+      let stHtml = '';
+      for (let i = 0; i < 3; i++) stHtml += `<span class="${i < stars ? '' : 'star-dim'}">⭐</span>`;
+      document.getElementById('win-stars').innerHTML = stHtml;
+
+      spawnConfetti(window.innerWidth * 0.3, window.innerHeight * 0.38, 45);
+      spawnConfetti(window.innerWidth * 0.7, window.innerHeight * 0.38, 45);
+      document.getElementById('win-overlay').classList.add('open');
+      updateHUD();
+    }
+
+    function triggerFail() {
+      gamePhase = 'fail';
+      SFX.fail();
+      document.getElementById('btn-rescue-clear').disabled = boosters.clear <= 0;
+      document.getElementById('fail-overlay').classList.add('open');
+      updateHUD();
+    }
+
+    // -----------------------------
+    // Boosters
+    // -----------------------------
+    function useHint() {
+      if (gamePhase !== 'playing' || boosters.hint <= 0) return;
+      const activeCols = toolboxes.filter(Boolean).map(t => t.color);
+      let candidate = screwsList.find(s => !s.removed && !s.frozen && !isScrewBlocked(s) && activeCols.includes(s.color));
+      if (!candidate) candidate = screwsList.find(s => !s.removed && !s.frozen && !isScrewBlocked(s));
+      if (!candidate) return;
+
+      boosters.hint--;
+      SFX.booster();
+      hintTarget = candidate;
+      hintTimer = 3.5;
+
+      // Rotate pivot smoothly so candidate faces the camera (+Z)
+      const localN = candidate.normal.clone().normalize();
+      const targetQ = new THREE.Quaternion().setFromUnitVectors(localN, new THREE.Vector3(0, 0, 1));
+      autoQuatTarget = targetQ;
+
+      showToast(`💡 반짝이는 ${COLORS[candidate.color].name} 나사를 눌러보세요!`, 2000);
+      updateHUD();
+    }
+
+    function useSwapBox() {
+      if (gamePhase !== 'playing' || boosters.swap <= 0) return;
+      if (toolboxQueue.length === 0) {
+        showToast('교체할 다음 박스가 없어요!');
+        return;
+      }
+      // Pick the color most common in waiting slots
+      const counts = {};
+      waitingSlots.forEach(c => { if (c) counts[c] = (counts[c] || 0) + 1; });
+      let bestColor = null;
+      let bestCnt = 0;
+      Object.entries(counts).forEach(([c, cnt]) => {
+        if (cnt > bestCnt && toolboxQueue.includes(c)) { bestCnt = cnt; bestColor = c; }
+      });
+
+      const slotIdx = toolboxes[0] && toolboxes[0].filled === 0 ? 0 : (toolboxes[1] && toolboxes[1].filled === 0 ? 1 : 0);
+      const oldBox = toolboxes[slotIdx];
+      if (!oldBox) return;
+
+      // Swap with queued box
+      let qIdx = bestColor ? toolboxQueue.indexOf(bestColor) : 0;
+      if (qIdx === -1) qIdx = 0;
+      const newColor = toolboxQueue.splice(qIdx, 1)[0];
+      // Put old color back (only if unfilled; if partially filled, put back and clear its count gently to stay fair)
+      if (oldBox.filled > 0) {
+        bonusFilled[oldBox.color] = (bonusFilled[oldBox.color] || 0) + oldBox.filled;
+      }
+      toolboxQueue.push(oldBox.color);
+      const preNew = Math.min(3, bonusFilled[newColor] || 0);
+      if (preNew > 0) bonusFilled[newColor] -= preNew;
+      toolboxes[slotIdx] = { color: newColor, filled: preNew };
+      if (preNew >= 3) {
+        toolboxes[slotIdx] = null;
+        fillEmptyToolbox(slotIdx);
+      }
+
+      boosters.swap--;
+      SFX.booster();
+      showToast(`🔄 ${COLORS[newColor].name} 박스로 교체했어요!`, 1500);
+      updateHUD();
+      drainWaitingIntoToolboxes();
+    }
+
+    function useClearWaiting() {
+      if (boosters.clear <= 0) return;
+      const firstIdx = waitingSlots.findIndex(Boolean);
+      if (firstIdx === -1) {
+        showToast('비울 대기 나사가 없어요!');
+        return;
+      }
+      const targetColor = waitingSlots[firstIdx];
+      let cleared = 0;
+      for (let i = 0; i < waitingSlots.length; i++) {
+        if (waitingSlots[i] === targetColor) {
+          const el = waitingHolesEl.querySelector(`[data-wait-idx="${i}"]`);
+          if (el) {
+            const r = el.getBoundingClientRect();
+            spawnConfetti(r.left + r.width/2, r.top + r.height/2, 16, [COLORS[targetColor].hex, '#fff']);
+          }
+          waitingSlots[i] = null;
+          cleared++;
+        }
+      }
+      // Credit cleared screws to matching active toolbox or bonusFilled so total stays 100% solvable
+      let remainingToCredit = cleared;
+      const matchIdx = toolboxes.findIndex(t => t && t.color === targetColor && t.filled < 3);
+      if (matchIdx !== -1) {
+        const take = Math.min(remainingToCredit, 3 - toolboxes[matchIdx].filled);
+        toolboxes[matchIdx].filled += take;
+        remainingToCredit -= take;
+        if (toolboxes[matchIdx].filled >= 3) {
+          completeToolbox(matchIdx);
+        }
+      }
+      if (remainingToCredit > 0) {
+        bonusFilled[targetColor] = (bonusFilled[targetColor] || 0) + remainingToCredit;
+        // Drop any fully pre-paid boxes from queue
+        while (bonusFilled[targetColor] >= 3) {
+          const qi = toolboxQueue.indexOf(targetColor);
+          if (qi === -1) break;
+          toolboxQueue.splice(qi, 1);
+          bonusFilled[targetColor] -= 3;
+        }
+      }
+      boosters.clear--;
+      SFX.boxDone(3);
+      score += cleared * 60;
+      if (gamePhase === 'fail') {
+        gamePhase = 'playing';
+        document.getElementById('fail-overlay').classList.remove('open');
+      }
+      showToast(`🧲 ${COLORS[targetColor].name} 나사 ${cleared}개 정리 완료!`, 1600);
+      updateHUD();
+      scheduleWinFailCheck();
+    }
+
+    // -----------------------------
+    // Raycasting & 360° Tumbling Controls
+    // -----------------------------
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+
+    function applyTrackballDelta(dx, dy) {
+      const sensitivity = 0.0075;
+      const qY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), dx * sensitivity);
+      const qX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), dy * sensitivity);
+      pivot.quaternion.premultiply(qY);
+      pivot.quaternion.premultiply(qX);
+    }
+
+    function getTouchDist(p1, p2) {
+      return Math.hypot(p1.x - p2.x, p1.y - p2.y);
+    }
+
+    canvasWrap.addEventListener('pointerdown', (e) => {
+      ensureAudio();
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      canvasWrap.setPointerCapture(e.pointerId);
+
+      if (activePointers.size === 1) {
+        isDragging = true;
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+        lastPointerPos = { x: e.clientX, y: e.clientY };
+        totalDragDist = 0;
+        rotVelX = 0;
+        rotVelY = 0;
+        autoQuatTarget = null;
+      } else if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        pinchStartDist = getTouchDist(pts[0], pts[1]);
+        pinchStartCam = targetCamDist;
+      }
+    });
+
+    canvasWrap.addEventListener('pointermove', (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const d = getTouchDist(pts[0], pts[1]);
+        if (pinchStartDist > 0) {
+          targetCamDist = Math.max(4.0, Math.min(9.5, pinchStartCam * (pinchStartDist / d)));
+        }
+        totalDragDist = 999;
+        return;
+      }
+
+      if (!isDragging) return;
+      const dx = e.clientX - lastPointerPos.x;
+      const dy = e.clientY - lastPointerPos.y;
+      lastPointerPos = { x: e.clientX, y: e.clientY };
+      totalDragDist += Math.hypot(dx, dy);
+
+      if (totalDragDist > 6 && !hasRotatedOnce && gamePhase === 'playing') {
+        hasRotatedOnce = true;
+        dragHint.classList.add('hidden');
+      }
+
+      applyTrackballDelta(dx, dy);
+      rotVelX = dx;
+      rotVelY = dy;
+    });
+
+    function onPointerEnd(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) pinchStartDist = 0;
+
+      if (activePointers.size === 0) {
+        if (isDragging && totalDragDist < 9 && gamePhase === 'playing') {
+          // Treat as a crisp tap!
+          rotVelX = 0;
+          rotVelY = 0;
+          const rect = gameCanvas.getBoundingClientRect();
+          pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointerNdc, camera);
+          const targets = screwsList.filter(s => !s.removed).map(s => s.hitbox);
+          const hits = raycaster.intersectObjects(targets, false);
+          if (hits.length > 0) {
+            const sid = hits[0].object.userData.screwId;
+            const screw = screwsList[sid];
+            if (screw) handleScrewTap(screw);
+          }
+        }
+        isDragging = false;
+      }
+    }
+    canvasWrap.addEventListener('pointerup', onPointerEnd);
+    canvasWrap.addEventListener('pointercancel', onPointerEnd);
+
+    canvasWrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      targetCamDist = Math.max(4.0, Math.min(9.5, targetCamDist + e.deltaY * 0.004));
+    }, { passive: false });
+
+    // -----------------------------
+    // UI Events
+    // -----------------------------
+    function renderLevelGrid() {
+      const grid = document.getElementById('level-grid');
+      grid.innerHTML = LEVELS.map((lvl, idx) => {
+        const st = saveData.stars[lvl.id] || 0;
+        const starsStr = '⭐'.repeat(st) + '☆'.repeat(3 - st);
+        const dLabel = lvl.diff || (lvl.id <= 2 ? '쉬움' : lvl.id <= 5 ? '보통' : lvl.id <= 8 ? '어려움' : '마스터');
+        const dCls = dLabel === '쉬움' ? 'diff-easy' : dLabel === '보통' ? 'diff-mid' : dLabel === '어려움' ? 'diff-hard' : 'diff-pro';
+        return `<button class="lvl-tile ${idx === currentLevelIdx ? 'active' : ''}" data-lvl="${idx}">
+          <span class="num">${lvl.id}</span>
+          <span class="name">${lvl.name}</span>
+          <span class="diff ${dCls}">${dLabel}</span>
+          <span class="st">${starsStr}</span>
+        </button>`;
+      }).join('');
+      grid.querySelectorAll('.lvl-tile').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SFX.tap();
+          const idx = parseInt(btn.getAttribute('data-lvl'), 10);
+          document.getElementById('level-overlay').classList.remove('open');
+          document.getElementById('start-overlay').classList.remove('open');
+          loadLevel(idx, false);
+        });
+      });
+    }
+
+    document.getElementById('btn-play').addEventListener('click', () => {
+      ensureAudio();
+      SFX.tap();
+      document.getElementById('start-overlay').classList.remove('open');
+      gamePhase = 'playing';
+      updateHUD();
+    });
+
+    document.getElementById('btn-open-levels-start').addEventListener('click', () => {
+      ensureAudio();
+      SFX.tap();
+      renderLevelGrid();
+      document.getElementById('level-overlay').classList.add('open');
+    });
+
+    document.getElementById('btn-level-select').addEventListener('click', () => {
+      SFX.tap();
+      renderLevelGrid();
+      document.getElementById('level-overlay').classList.add('open');
+    });
+
+    document.getElementById('btn-close-levels').addEventListener('click', () => {
+      SFX.tap();
+      document.getElementById('level-overlay').classList.remove('open');
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      SFX.tap();
+      document.getElementById('win-overlay').classList.remove('open');
+      document.getElementById('fail-overlay').classList.remove('open');
+      loadLevel(currentLevelIdx, false);
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      saveData.muted = !saveData.muted;
+      persistSave();
+      updateHUD();
+      if (!saveData.muted) SFX.tap();
+    });
+
+    document.getElementById('btn-zoom-in').addEventListener('click', () => {
+      SFX.tap();
+      targetCamDist = Math.max(4.0, targetCamDist - 0.75);
+    });
+    document.getElementById('btn-zoom-out').addEventListener('click', () => {
+      SFX.tap();
+      targetCamDist = Math.min(9.5, targetCamDist + 0.75);
+    });
+    document.getElementById('btn-recenter').addEventListener('click', () => {
+      SFX.tap();
+      const euler = new THREE.Euler(0.45, -0.58, 0);
+      autoQuatTarget = new THREE.Quaternion().setFromEuler(euler);
+      const lvl = LEVELS[currentLevelIdx];
+      const baseDist = lvl.id >= 9 ? 7.6 : lvl.id >= 7 ? 7.3 : lvl.id >= 6 ? 7.0 : lvl.id >= 3 ? 6.5 : 5.9;
+      targetCamDist = window.innerWidth < 420 ? baseDist + 0.65 : baseDist;
+    });
+
+    document.getElementById('btn-xray').addEventListener('click', () => {
+      SFX.tap();
+      xrayMode = !xrayMode;
+      const btn = document.getElementById('btn-xray');
+      btn.classList.toggle('active-toggle', xrayMode);
+      platesMap.forEach(pl => {
+        if (!pl.attached || pl.type === 'core') return;
+        const mat = pl.mesh.material;
+        if (xrayMode) {
+          mat.transparent = true;
+          mat.opacity = pl.type === 'plate' ? 0.22 : 0.28;
+          mat.depthWrite = false;
+        } else {
+          mat.transparent = pl.opacity < 1;
+          mat.opacity = pl.opacity;
+          mat.depthWrite = true;
+        }
+        mat.needsUpdate = true;
+      });
+      showToast(xrayMode ? '👁 내부 투시 ON' : '👁 내부 투시 OFF', 1100);
+    });
+
+    document.getElementById('btn-hint').addEventListener('click', useHint);
+    document.getElementById('btn-swap').addEventListener('click', useSwapBox);
+    document.getElementById('btn-clear').addEventListener('click', useClearWaiting);
+
+    document.getElementById('btn-next-level').addEventListener('click', () => {
+      SFX.tap();
+      document.getElementById('win-overlay').classList.remove('open');
+      loadLevel(currentLevelIdx + 1, false);
+    });
+    document.getElementById('btn-replay-win').addEventListener('click', () => {
+      SFX.tap();
+      document.getElementById('win-overlay').classList.remove('open');
+      loadLevel(currentLevelIdx, false);
+    });
+    document.getElementById('btn-retry-fail').addEventListener('click', () => {
+      SFX.tap();
+      document.getElementById('fail-overlay').classList.remove('open');
+      loadLevel(currentLevelIdx, false);
+    });
+    document.getElementById('btn-rescue-clear').addEventListener('click', useClearWaiting);
+
+    // -----------------------------
+    // Resize Handler
+    // -----------------------------
+    function onResize() {
+      const w = canvasWrap.clientWidth || window.innerWidth;
+      const h = canvasWrap.clientHeight || window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+      resizeFxCanvas();
+    }
+    window.addEventListener('resize', onResize);
+
+    // -----------------------------
+    // Main Animation Loop
+    // -----------------------------
+    let lastTime = performance.now();
+    let elapsed = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      elapsed += dt;
+
+      // Gentle auto-spin on title or win screen
+      if (gamePhase === 'title' || gamePhase === 'win') {
+        applyTrackballDelta(0.55, 0.14);
+      } else if (autoQuatTarget) {
+        pivot.quaternion.slerp(autoQuatTarget, 0.1);
+        if (pivot.quaternion.angleTo(autoQuatTarget) < 0.015) autoQuatTarget = null;
+      } else if (!isDragging && (Math.abs(rotVelX) > 0.05 || Math.abs(rotVelY) > 0.05)) {
+        applyTrackballDelta(rotVelX, rotVelY);
+        rotVelX *= 0.91;
+        rotVelY *= 0.91;
+      }
+
+      // Smooth zoom
+      camDist += (targetCamDist - camDist) * 0.12;
+      camera.position.z = camDist;
+
+      // Floating subtle bobbing
+      pivot.position.y = Math.sin(elapsed * 1.4) * 0.055;
+
+      // Floating background sparkles
+      bgGroup.children.forEach(sp => {
+        sp.position.y = sp.userData.baseY + Math.sin(elapsed * sp.userData.speed + sp.userData.phase) * 0.28;
+      });
+
+      // Animate core crystal rotation if present
+      const gem = platesMap.get('gem') || platesMap.get('core');
+      if (gem && gem.type === 'core') {
+        gem.mesh.rotation.y += dt * 0.9;
+        gem.mesh.rotation.x += dt * 0.4;
+      }
+
+      // Blocked plate pulse & screw jiggle / hint glow
+      platesMap.forEach(pl => {
+        if (pl.pulse && pl.pulse > 0) {
+          pl.pulse = Math.max(0, pl.pulse - dt * 2.8);
+          const sc = 1 + Math.sin(pl.pulse * Math.PI * 3) * 0.045;
+          pl.mesh.scale.set(sc, sc, sc);
+        }
+      });
+
+      if (hintTimer > 0) {
+        hintTimer -= dt;
+        if (hintTimer <= 0) hintTarget = null;
+      }
+
+      screwsList.forEach(s => {
+        if (s.removed) return;
+        if (s.jiggle > 0) {
+          s.jiggle = Math.max(0, s.jiggle - dt * 4);
+          s.group.position.copy(s.basePos).addScaledVector(s.normal, Math.sin(s.jiggle * Math.PI * 6) * 0.04);
+        }
+        if (hintTarget === s) {
+          const pulse = 0.5 + 0.5 * Math.sin(elapsed * 10);
+          const base = new THREE.Color(COLORS[s.color].hex);
+          s.headMat.color.copy(base).lerp(new THREE.Color(0xffffff), pulse * 0.45);
+          const hs = 1.12 + 0.16 * Math.sin(elapsed * 10);
+          s.group.scale.set(hs, hs, hs);
+        } else {
+          s.headMat.color.set(isScrewBlocked(s) ? COLORS[s.color].dark : COLORS[s.color].hex);
+          s.group.scale.set(1, 1, 1);
+        }
+      });
+
+      // Animate unscrewing 3D screws
+      for (let i = flying3D.length - 1; i >= 0; i--) {
+        const f = flying3D[i];
+        f.t += dt / f.dur;
+        const p = Math.min(1, f.t);
+        f.screw.group.position.copy(f.startPos).addScaledVector(f.dir, p * 0.9);
+        f.screw.group.rotateY(dt * 24);
+        const sc = 1 - p * 0.65;
+        f.screw.group.scale.set(sc, sc, sc);
+        if (p >= 1) {
+          f.screw.group.visible = false;
+          flying3D.splice(i, 1);
+        }
+      }
+
+      // Animate popping plates
+      for (let i = poppingPlates.length - 1; i >= 0; i--) {
+        const pp = poppingPlates[i];
+        pp.life -= dt * 1.45;
+        pp.mesh.position.addScaledVector(pp.vel, dt);
+        pp.vel.y -= 5.2 * dt;
+        pp.mesh.rotation.x += pp.rotVel.x * dt;
+        pp.mesh.rotation.y += pp.rotVel.y * dt;
+        pp.mesh.rotation.z += pp.rotVel.z * dt;
+        const sc = Math.max(0.01, pp.life);
+        pp.mesh.scale.set(sc, sc, sc);
+        if (pp.life <= 0) {
+          pivot.remove(pp.mesh);
+          poppingPlates.splice(i, 1);
+        }
+      }
+
+      updateConfetti();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('load', () => {
+      onResize();
+      loadLevel(0, true);
+      requestAnimationFrame(animate);
+    });
+  })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
