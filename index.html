@@ -1816,6 +1816,7 @@
     let isBusyAnimating = false;
     let xrayMode = false;
     let iceMeltCounter = 0;
+    let coreWobble = 0;
     let winFailCheckTimer = null;
 
     // Rotation / Input state
@@ -2042,6 +2043,33 @@
         });
       });
 
+      // Assign progressive disassembly thresholds to all unbreakable body/detail parts
+      const mainCoreIds = new Set(['body','walls','wm_body','cass_body','cam_body','torso','tr_body','rk_body','arc_base','inner_box']);
+      const breakableDecor = [];
+      const breakableMain = [];
+      platesMap.forEach(pl => {
+        if (!pl.unbreakable) return;
+        if (mainCoreIds.has(pl.id)) {
+          breakableMain.push(pl);
+        } else {
+          breakableDecor.push(pl);
+        }
+      });
+      // Sort small outer details first so peeling feels super natural!
+      breakableDecor.sort((a, b) => {
+        const vol = p => p.size ? p.size[0]*p.size[1]*p.size[2] : (p.radius ? p.radius*p.radius*(p.height||p.radius)*3 : 1);
+        return vol(a) - vol(b);
+      });
+      breakableDecor.forEach((pl, i) => {
+        const frac = breakableDecor.length > 1 ? i / (breakableDecor.length - 1) : 1;
+        pl.detachAt = 0.22 + frac * 0.72; // 22% ~ 94% progress
+        pl.disassembled = false;
+      });
+      breakableMain.forEach(pl => {
+        pl.detachAt = 1.0; // core splits apart on the final screw!
+        pl.disassembled = false;
+      });
+
       // Build Screws
       screws.forEach((s, i) => {
         const colorKey = colorPool[i];
@@ -2101,6 +2129,7 @@
       isBusyAnimating = false;
       xrayMode = false;
       iceMeltCounter = 0;
+      coreWobble = 0;
       const xb = document.getElementById('btn-xray'); if (xb) xb.classList.remove('active-toggle');
 
       // Reset pleasant isometric angle
@@ -2350,6 +2379,8 @@
           popPlate(pl);
         }
       }
+      // Progressively disassemble the 3D object's own body & accessories!
+      checkProgressiveDisassembly();
 
       // Melt ice on a frozen screw every 2 removals!
       iceMeltCounter++;
@@ -2411,6 +2442,67 @@
       }
 
       updateHUD();
+    }
+
+
+    function detachObjectPart(pl, isFinalBurst = false) {
+      if (!pl || !pl.attached || pl.disassembled) return;
+      pl.attached = false;
+      pl.disassembled = true;
+      SFX.platePop();
+      score += 40;
+
+      const worldPos = new THREE.Vector3();
+      pl.mesh.getWorldPosition(worldPos);
+      const scr = projectToScreen(worldPos);
+      spawnConfetti(scr.x, scr.y, isFinalBurst ? 16 : 9, [COLORS.red.hex, COLORS.yellow.hex, COLORS.mint.hex, COLORS.blue.hex, '#ffffff']);
+
+      // Burst outward from object center!
+      const outDir = new THREE.Vector3(pl.pos[0], pl.pos[1], pl.pos[2]);
+      if (outDir.lengthSq() < 0.01) {
+        outDir.set((Math.random()-0.5)*2, 0.8 + Math.random(), (Math.random()-0.5)*2);
+      }
+      outDir.normalize();
+      const speed = isFinalBurst ? (3.2 + Math.random()*1.8) : (2.1 + Math.random()*1.2);
+      poppingPlates.push({
+        mesh: pl.mesh,
+        vel: new THREE.Vector3(outDir.x * speed, outDir.y * speed + 1.4, outDir.z * speed),
+        rotVel: new THREE.Vector3((Math.random()-0.5)*6, (Math.random()-0.5)*6, (Math.random()-0.5)*6),
+        life: 1.0,
+      });
+    }
+
+    function checkProgressiveDisassembly() {
+      const total = screwsList.length;
+      if (total === 0) return;
+      const done = screwsList.filter(s => s.removed).length;
+      const progress = done / total;
+      const isFinal = done >= total;
+
+      let poppedAny = false;
+      let newlyPoppedCount = 0;
+      platesMap.forEach(pl => {
+        if (!pl.unbreakable || !pl.attached || pl.disassembled) return;
+        if (pl.detachAt !== undefined && (isFinal || progress >= pl.detachAt)) {
+          // Only burst 1–2 parts per screw unless it's the final explosion
+          if (!isFinal && newlyPoppedCount >= 2) return;
+          detachObjectPart(pl, isFinal);
+          poppedAny = true;
+          newlyPoppedCount++;
+        }
+      });
+      if (poppedAny && !isFinal) {
+        coreWobble = Math.max(coreWobble, 0.65);
+        showToast('💥 부품이 해체되었어요!', 1000);
+      } else if (progress > 0.5) {
+        coreWobble = Math.max(coreWobble, 0.3);
+      }
+      if (isFinal) {
+        // Also pop any remaining detachable plates just in case
+        platesMap.forEach(pl => {
+          if (pl.attached && !pl.unbreakable) popPlate(pl);
+        });
+      }
     }
 
     function popPlate(pl) {
@@ -2926,7 +3018,14 @@
       camera.position.z = camDist;
 
       // Floating subtle bobbing
-      pivot.position.y = Math.sin(elapsed * 1.4) * 0.055;
+      if (coreWobble > 0) {
+        coreWobble = Math.max(0, coreWobble - dt * 3.2);
+        pivot.position.x = Math.sin(elapsed * 45) * 0.05 * coreWobble;
+        pivot.position.y = Math.sin(elapsed * 1.4) * 0.055 + Math.cos(elapsed * 38) * 0.03 * coreWobble;
+      } else {
+        pivot.position.x = 0;
+        pivot.position.y = Math.sin(elapsed * 1.4) * 0.055;
+      }
 
       // Floating background sparkles
       bgGroup.children.forEach(sp => {
