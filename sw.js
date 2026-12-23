@@ -1,4 +1,4 @@
-const CACHE_NAME = 'screw-master-3d-v2';
+const CACHE_NAME = 'screw-master-3d-v5';
 const CORE_ASSETS = [
   './',
   './index.html',

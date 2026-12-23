@@ -788,12 +788,12 @@
     <div class="overlay open" id="start-overlay">
       <div class="card">
         <div class="color-dots">
-          <span class="color-dot" style="background:#e60000"></span>
-          <span class="color-dot" style="background:#ffd500"></span>
-          <span class="color-dot" style="background:#00b83b"></span>
-          <span class="color-dot" style="background:#0044ff"></span>
-          <span class="color-dot" style="background:#7a00ff"></span>
-          <span class="color-dot" style="background:#ff6200"></span>
+          <span class="color-dot" style="background:#d90429"></span>
+          <span class="color-dot" style="background:#ffe500"></span>
+          <span class="color-dot" style="background:#009e4d"></span>
+          <span class="color-dot" style="background:#0038c8"></span>
+          <span class="color-dot" style="background:#8be000"></span>
+          <span class="color-dot" style="background:#ff99b8"></span>
         </div>
         <h1 class="title-logo">스크루 마스터 3D</h1>
         <p class="subtitle">자동차·집·세탁기·카세트 등 귀여운 3D 물건을<br>사방으로 굴리며 선명한 나사를 풀어보세요!</p>
@@ -852,14 +852,14 @@
     // Colors & Palette
     // -----------------------------
     const COLORS = {
-      red:    { hex: '#e60000', dark: '#990000', grad: '#e60000', name: '빨강' },
-      yellow: { hex: '#ffd500', dark: '#b89600', grad: '#ffd500', name: '노랑' },
-      mint:   { hex: '#00b83b', dark: '#007324', grad: '#00b83b', name: '초록' },
-      blue:   { hex: '#0044ff', dark: '#00289e', grad: '#0044ff', name: '파랑' },
-      purple: { hex: '#7a00ff', dark: '#4b009e', grad: '#7a00ff', name: '보라' },
-      orange: { hex: '#ff6200', dark: '#b34200', grad: '#ff6200', name: '주황' },
-      pink:   { hex: '#ff0090', dark: '#a6005e', grad: '#ff0090', name: '마젠타' },
-      lime:   { hex: '#00bfff', dark: '#007da8', grad: '#00bfff', name: '시안' },
+      red:    { hex: '#d90429', dark: '#8c0219', grad: '#d90429', name: '진빨강' },
+      yellow: { hex: '#ffe500', dark: '#b09d00', grad: '#ffe500', name: '노랑' },
+      mint:   { hex: '#009e4d', dark: '#00612e', grad: '#009e4d', name: '진초록' },
+      blue:   { hex: '#0038c8', dark: '#00227a', grad: '#0038c8', name: '진파랑' },
+      purple: { hex: '#6a00f4', dark: '#420099', grad: '#6a00f4', name: '보라' },
+      orange: { hex: '#ff7b00', dark: '#b35600', grad: '#ff7b00', name: '주황' },
+      pink:   { hex: '#ff99b8', dark: '#c76180', grad: '#ff99b8', name: '연분홍' },
+      lime:   { hex: '#8be000', dark: '#548700', grad: '#8be000', name: '연두' },
     };
 
     const PLATE_PASTELS = [
@@ -1817,6 +1817,8 @@
     let xrayMode = false;
     let iceMeltCounter = 0;
     let coreWobble = 0;
+    let screwsUntilNextDetach = 3;
+    function nextDetachInterval() { return 2 + Math.floor(Math.random() * 4); } // 2~5 screws
     let winFailCheckTimer = null;
 
     // Rotation / Input state
@@ -2130,6 +2132,7 @@
       xrayMode = false;
       iceMeltCounter = 0;
       coreWobble = 0;
+      screwsUntilNextDetach = nextDetachInterval();
       const xb = document.getElementById('btn-xray'); if (xb) xb.classList.remove('active-toggle');
 
       // Reset pleasant isometric angle
@@ -2245,7 +2248,7 @@
             const filled = h < tb.filled;
             holesHtml += `<div class="tb-hole">${filled ? `<div class="screw-token" style="background:${c.grad}"></div>` : ''}</div>`;
           }
-          const lblStyle = tb.color === 'yellow' || tb.color === 'lime' ? 'style="color:#25324b;text-shadow:0 1px 0 rgba(255,255,255,0.65);"' : '';
+          const lblStyle = tb.color === 'yellow' || tb.color === 'lime' || tb.color === 'pink' ? 'style="color:#25324b;text-shadow:0 1px 0 rgba(255,255,255,0.65);"' : '';
           el.innerHTML = `<span class="toolbox-label" ${lblStyle}>${c.name}</span><div class="toolbox-holes">${holesHtml}</div>`;
         }
       }
@@ -2445,6 +2448,78 @@
     }
 
 
+    function spawnSubFragments(pl, countX, countY, countZ, baseSpeed, extraConfetti = 0) {
+      // Remove original whole mesh and replace with crisp tumbling sub-blocks!
+      const origMat = pl.mesh.material;
+      const origPos = pl.mesh.position.clone();
+      const origRot = pl.mesh.rotation.clone();
+      pivot.remove(pl.mesh);
+
+      const sx = pl.size ? pl.size[0] : (pl.radius ? pl.radius * 1.9 : 0.4);
+      const sy = pl.size ? pl.size[1] : (pl.height || (pl.radius ? pl.radius * 1.9 : 0.4));
+      const sz = pl.size ? pl.size[2] : (pl.radius ? pl.radius * 1.9 : 0.4);
+
+      const fx = sx / countX;
+      const fy = sy / countY;
+      const fz = sz / countZ;
+
+      const worldPos = new THREE.Vector3();
+      pl.mesh.getWorldPosition(worldPos);
+      const scr = projectToScreen(worldPos);
+      if (extraConfetti > 0) {
+        spawnConfetti(scr.x, scr.y, extraConfetti, [COLORS.red.hex, COLORS.yellow.hex, COLORS.mint.hex, COLORS.blue.hex, '#ffffff']);
+      }
+
+      const euler = new THREE.Euler(origRot.x, origRot.y, origRot.z);
+      const fragGeo = createRoundedBoxGeo(
+        Math.max(0.08, fx * 0.92),
+        Math.max(0.08, fy * 0.92),
+        Math.max(0.08, fz * 0.92),
+        Math.min(0.04, Math.min(fx, fy, fz) * 0.28),
+        1
+      );
+
+      for (let ix = 0; ix < countX; ix++) {
+        for (let iy = 0; iy < countY; iy++) {
+          for (let iz = 0; iz < countZ; iz++) {
+            const ox = (ix - (countX - 1) / 2) * fx;
+            const oy = (iy - (countY - 1) / 2) * fy;
+            const oz = (iz - (countZ - 1) / 2) * fz;
+
+            const offsetVec = new THREE.Vector3(ox, oy, oz).applyEuler(euler);
+            const fMat = origMat.clone();
+            const fMesh = new THREE.Mesh(fragGeo, fMat);
+            fMesh.position.copy(origPos).add(offsetVec);
+            fMesh.rotation.copy(origRot);
+            pivot.add(fMesh);
+
+            const dir = offsetVec.clone();
+            if (dir.lengthSq() < 0.002) {
+              dir.copy(origPos);
+            }
+            if (dir.lengthSq() < 0.002) {
+              dir.set((Math.random() - 0.5) * 2, 0.8 + Math.random(), (Math.random() - 0.5) * 2);
+            }
+            dir.normalize();
+            // Slight playful scatter
+            dir.x += (Math.random() - 0.5) * 0.45;
+            dir.y += 0.25 + Math.random() * 0.4;
+            dir.z += (Math.random() - 0.5) * 0.45;
+            dir.normalize();
+
+            const spd = baseSpeed * (0.78 + Math.random() * 0.52);
+            poppingPlates.push({
+              mesh: fMesh,
+              vel: new THREE.Vector3(dir.x * spd, dir.y * spd + 1.15, dir.z * spd),
+              rotVel: new THREE.Vector3((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9),
+              life: 1.0 + Math.random() * 0.22,
+              decay: 1.15,
+            });
+          }
+        }
+      }
+    }
+
     function detachObjectPart(pl, isFinalBurst = false) {
       if (!pl || !pl.attached || pl.disassembled) return;
       pl.attached = false;
@@ -2452,56 +2527,114 @@
       SFX.platePop();
       score += 40;
 
+      // Determine how finely to split each part based on its real 3D size!
+      const sx = pl.size ? pl.size[0] : (pl.radius ? pl.radius * 2 : 0.3);
+      const sy = pl.size ? pl.size[1] : (pl.height || (pl.radius ? pl.radius * 2 : 0.3));
+      const sz = pl.size ? pl.size[2] : (pl.radius ? pl.radius * 2 : 0.3);
+      const vol = sx * sy * sz;
+
+      if (pl.type === 'box' && vol >= 0.45) {
+        const cx = sx >= 1.1 ? 2 : 1;
+        const cy = sy >= 0.7 ? 2 : 1;
+        const cz = sz >= 0.7 ? 2 : 1;
+        // Core & major bodies split into up to 8 chunks (or 3x2x2 for huge final bodies!)
+        const rx = isFinalBurst && sx >= 1.7 ? 3 : cx;
+        const ry = isFinalBurst && sy >= 1.3 ? 2 : cy;
+        const rz = isFinalBurst && sz >= 1.3 ? 2 : cz;
+        if (rx * ry * rz > 1) {
+          spawnSubFragments(pl, rx, ry, rz, isFinalBurst ? 3.4 : 2.5, isFinalBurst ? 24 : 10);
+          return;
+        }
+      } else if (pl.type === 'cyl' && (pl.radius >= 0.45 || pl.height >= 1.0)) {
+        // Large cylinders (rocket body, wheels, lens) split into stacked slices/quadrants
+        spawnSubFragments(pl, 2, 2, 1, isFinalBurst ? 3.2 : 2.3, isFinalBurst ? 16 : 8);
+        return;
+      }
+
       const worldPos = new THREE.Vector3();
       pl.mesh.getWorldPosition(worldPos);
       const scr = projectToScreen(worldPos);
-      spawnConfetti(scr.x, scr.y, isFinalBurst ? 16 : 9, [COLORS.red.hex, COLORS.yellow.hex, COLORS.mint.hex, COLORS.blue.hex, '#ffffff']);
+      spawnConfetti(scr.x, scr.y, isFinalBurst ? 14 : 8, [COLORS.red.hex, COLORS.yellow.hex, COLORS.mint.hex, COLORS.blue.hex, '#ffffff']);
 
-      // Burst outward from object center!
       const outDir = new THREE.Vector3(pl.pos[0], pl.pos[1], pl.pos[2]);
       if (outDir.lengthSq() < 0.01) {
         outDir.set((Math.random()-0.5)*2, 0.8 + Math.random(), (Math.random()-0.5)*2);
       }
       outDir.normalize();
-      const speed = isFinalBurst ? (3.2 + Math.random()*1.8) : (2.1 + Math.random()*1.2);
+      const speed = isFinalBurst ? (3.2 + Math.random()*1.8) : (2.2 + Math.random()*1.2);
       poppingPlates.push({
         mesh: pl.mesh,
         vel: new THREE.Vector3(outDir.x * speed, outDir.y * speed + 1.4, outDir.z * speed),
-        rotVel: new THREE.Vector3((Math.random()-0.5)*6, (Math.random()-0.5)*6, (Math.random()-0.5)*6),
+        rotVel: new THREE.Vector3((Math.random()-0.5)*7, (Math.random()-0.5)*7, (Math.random()-0.5)*7),
         life: 1.0,
+        decay: 1.25,
       });
+    }
+
+    function spawnMiniChipBurst(pl) {
+      if (!pl || !pl.mesh) return;
+      const origPos = pl.mesh.position.clone();
+      const col = pl.mesh.material && pl.mesh.material.color ? pl.mesh.material.color.clone() : new THREE.Color(0xffffff);
+      const chipGeo = createRoundedBoxGeo(0.14, 0.14, 0.14, 0.03, 1);
+      for (let i = 0; i < 4; i++) {
+        const chipMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.05 });
+        const chip = new THREE.Mesh(chipGeo, chipMat);
+        const dir = new THREE.Vector3((Math.random()-0.5)*2, 0.4 + Math.random()*0.9, (Math.random()-0.5)*2).normalize();
+        chip.position.copy(origPos).addScaledVector(dir, 0.45);
+        pivot.add(chip);
+        const spd = 2.4 + Math.random() * 1.4;
+        poppingPlates.push({
+          mesh: chip,
+          vel: new THREE.Vector3(dir.x * spd, dir.y * spd + 1.0, dir.z * spd),
+          rotVel: new THREE.Vector3((Math.random()-0.5)*11, (Math.random()-0.5)*11, (Math.random()-0.5)*11),
+          life: 0.9,
+          decay: 1.4,
+        });
+      }
     }
 
     function checkProgressiveDisassembly() {
       const total = screwsList.length;
       if (total === 0) return;
       const done = screwsList.filter(s => s.removed).length;
-      const progress = done / total;
       const isFinal = done >= total;
 
-      let poppedAny = false;
-      let newlyPoppedCount = 0;
-      platesMap.forEach(pl => {
-        if (!pl.unbreakable || !pl.attached || pl.disassembled) return;
-        if (pl.detachAt !== undefined && (isFinal || progress >= pl.detachAt)) {
-          // Only burst 1–2 parts per screw unless it's the final explosion
-          if (!isFinal && newlyPoppedCount >= 2) return;
-          detachObjectPart(pl, isFinal);
-          poppedAny = true;
-          newlyPoppedCount++;
-        }
-      });
-      if (poppedAny && !isFinal) {
-        coreWobble = Math.max(coreWobble, 0.65);
-        showToast('💥 부품이 해체되었어요!', 1000);
-      } else if (progress > 0.5) {
-        coreWobble = Math.max(coreWobble, 0.3);
-      }
       if (isFinal) {
-        // Also pop any remaining detachable plates just in case
         platesMap.forEach(pl => {
-          if (pl.attached && !pl.unbreakable) popPlate(pl);
+          if (!pl.attached || pl.disassembled) return;
+          if (pl.unbreakable) detachObjectPart(pl, true);
+          else popPlate(pl);
         });
+        coreWobble = 0.9;
+        return;
+      }
+
+      // Every 2~5 screws pulled, detach a real object part (or mini chip burst if only core remains)!
+      screwsUntilNextDetach--;
+      if (screwsUntilNextDetach <= 0) {
+        screwsUntilNextDetach = nextDetachInterval();
+
+        // Pick smallest still-attached unbreakable detail part first
+        const decorCandidates = [];
+        const coreCandidates = [];
+        platesMap.forEach(pl => {
+          if (!pl.unbreakable || !pl.attached || pl.disassembled) return;
+          if (pl.detachAt >= 1.0) coreCandidates.push(pl);
+          else decorCandidates.push(pl);
+        });
+
+        if (decorCandidates.length > 0) {
+          decorCandidates.sort((a, b) => (a.detachAt || 0) - (b.detachAt || 0));
+          detachObjectPart(decorCandidates[0], false);
+          coreWobble = Math.max(coreWobble, 0.7);
+          showToast('💥 부품이 해체되었어요!', 950);
+        } else if (coreCandidates.length > 0) {
+          // Keep core until final screw so screws don't float; burst satisfying chips off it every 2~5 screws!
+          spawnMiniChipBurst(coreCandidates[0]);
+          SFX.platePop();
+          coreWobble = Math.max(coreWobble, 0.55);
+          showToast('✨ 내부 부품 조각이 떨어져 나갔어요!', 850);
+        }
       }
     }
 
@@ -2515,13 +2648,33 @@
       const scr = projectToScreen(worldPos);
       spawnConfetti(scr.x, scr.y, 18, ['#ffffff', '#ffd166', '#2ec4b6', '#ff4d6d']);
 
-      const nArr = pl.normal || [0, 1, 0];
-      poppingPlates.push({
-        mesh: pl.mesh,
-        vel: new THREE.Vector3(nArr[0]*2.4, nArr[1]*2.4 + 1.2, nArr[2]*2.4),
-        rotVel: new THREE.Vector3((Math.random()-0.5)*5, (Math.random()-0.5)*5, (Math.random()-0.5)*5),
-        life: 1,
-      });
+      if (pl.size) {
+        const [sx, sy, sz] = pl.size;
+        const cx = sx >= 0.65 ? 2 : 1;
+        const cy = sy >= 0.65 ? 2 : 1;
+        const cz = sz >= 0.65 ? 2 : 1;
+        if (cx * cy * cz > 1) {
+          spawnSubFragments(pl, cx, cy, cz, 2.7, 0);
+        } else {
+          const nArr = pl.normal || [0, 1, 0];
+          poppingPlates.push({
+            mesh: pl.mesh,
+            vel: new THREE.Vector3(nArr[0]*2.6, nArr[1]*2.6 + 1.3, nArr[2]*2.6),
+            rotVel: new THREE.Vector3((Math.random()-0.5)*7, (Math.random()-0.5)*7, (Math.random()-0.5)*7),
+            life: 1,
+            decay: 1.25,
+          });
+        }
+      } else {
+        const nArr = pl.normal || [0, 1, 0];
+        poppingPlates.push({
+          mesh: pl.mesh,
+          vel: new THREE.Vector3(nArr[0]*2.6, nArr[1]*2.6 + 1.3, nArr[2]*2.6),
+          rotVel: new THREE.Vector3((Math.random()-0.5)*7, (Math.random()-0.5)*7, (Math.random()-0.5)*7),
+          life: 1,
+          decay: 1.25,
+        });
+      }
 
       // Immediately refresh unblocked screws inside!
       updateScrewBlockedVisuals();
@@ -3089,7 +3242,7 @@
       // Animate popping plates
       for (let i = poppingPlates.length - 1; i >= 0; i--) {
         const pp = poppingPlates[i];
-        pp.life -= dt * 1.45;
+        pp.life -= dt * (pp.decay || 1.35);
         pp.mesh.position.addScaledVector(pp.vel, dt);
         pp.vel.y -= 5.2 * dt;
         pp.mesh.rotation.x += pp.rotVel.x * dt;
