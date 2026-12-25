@@ -653,6 +653,32 @@
     .lvl-tile .num { font-size: 17px; font-weight: 900; color: var(--ink); }
     .lvl-tile .name { font-size: 10px; font-weight: 700; color: var(--ink-muted); }
     .lvl-tile .st { font-size: 11px; letter-spacing: 1px; }
+    .tier-tabs {
+      display: flex;
+      gap: 5px;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+    .tier-tab {
+      flex: 1;
+      border: 1.5px solid rgba(79, 140, 255, 0.25);
+      background: #f4f7ff;
+      color: var(--ink-muted);
+      border-radius: 12px;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .tier-tab.active {
+      background: linear-gradient(135deg, #4f8cff, #7f6bff);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 10px rgba(79, 140, 255, 0.3);
+    }
+    .tier-tab:active { transform: scale(0.95); }
+    .lvl-tile .obj-icon { font-size: 28px; line-height: 1.1; margin-bottom: 2px; }
     .lvl-tile .diff { font-size: 9px; font-weight: 800; padding: 1px 6px; border-radius: 999px; margin-top: 1px; }
     .diff-easy { background: #e3f9e5; color: #2b8a3e; }
     .diff-mid  { background: #e7f5ff; color: #1971c2; }
@@ -798,14 +824,15 @@
         <h1 class="title-logo">스크루 마스터 3D</h1>
         <p class="subtitle">자동차·집·세탁기·카세트 등 귀여운 3D 물건을<br>사방으로 굴리며 선명한 나사를 풀어보세요!</p>
         <button class="cta-btn" id="btn-play">게임 시작</button>
-        <button class="cta-btn ghost" id="btn-open-levels-start">레벨 선택 (9단계)</button>
+        <button class="cta-btn ghost" id="btn-open-levels-start">레벨 · 물건 선택 (15종)</button>
       </div>
     </div>
 
     <!-- Level Select Overlay -->
     <div class="overlay" id="level-overlay">
-      <div class="card">
-        <h2 style="margin:0; font-size:21px; font-weight:900;">레벨 선택</h2>
+      <div class="card" style="width:min(100%, 390px);">
+        <h2 style="margin:0 0 10px; font-size:20px; font-weight:900;">레벨 · 물건 선택</h2>
+        <div class="tier-tabs" id="tier-tabs"></div>
         <div class="level-grid" id="level-grid"></div>
         <button class="cta-btn ghost" id="btn-close-levels">닫기</button>
       </div>
@@ -1048,6 +1075,8 @@
     const LEVELS = [
       {
         id: 1,
+        tier: 1,
+        icon: '🚗',
         name: '귀여운 자동차',
         diff: '쉬움',
         colors: ['red', 'yellow', 'mint', 'blue'],
@@ -1095,6 +1124,8 @@
       },
       {
         id: 2,
+        tier: 1,
+        icon: '🏠',
         name: '아기 집',
         diff: '쉬움',
         colors: ['red', 'yellow', 'mint', 'blue', 'purple'],
@@ -1158,6 +1189,8 @@
       },
       {
         id: 3,
+        tier: 2,
+        icon: '🫧',
         name: '세탁기',
         diff: '보통',
         colors: ['red', 'yellow', 'mint', 'blue', 'purple', 'orange'],
@@ -1212,6 +1245,8 @@
       },
       {
         id: 4,
+        tier: 2,
+        icon: '📼',
         name: '레트로 카세트',
         diff: '보통',
         colors: ['red', 'yellow', 'mint', 'blue', 'purple', 'orange'],
@@ -1263,6 +1298,8 @@
       },
       {
         id: 5,
+        tier: 3,
+        icon: '📷',
         name: '미니 카메라',
         diff: '보통',
         colors: ['red', 'yellow', 'mint', 'blue', 'purple', 'orange', 'pink'],
@@ -1322,6 +1359,8 @@
       },
       {
         id: 6,
+        tier: 3,
+        icon: '🤖',
         name: '귀여운 로봇',
         diff: '보통',
         colors: ['red', 'yellow', 'mint', 'blue', 'purple', 'orange', 'pink'],
@@ -1387,6 +1426,8 @@
       },
       {
         id: 7,
+        tier: 4,
+        icon: '🍦',
         name: '아이스크림 트럭',
         diff: '어려움',
         colors: ['red', 'yellow', 'mint', 'blue', 'purple', 'orange', 'pink'],
@@ -1454,6 +1495,8 @@
       },
       {
         id: 8,
+        tier: 4,
+        icon: '🚀',
         name: '로켓 우주선',
         diff: '어려움',
         colors: ['red', 'yellow', 'mint', 'blue', 'purple', 'orange', 'pink', 'lime'],
@@ -1531,6 +1574,8 @@
       },
       {
         id: 9,
+        tier: 5,
+        icon: '🕹️',
         name: '레트로 게임기',
         diff: '마스터',
         colors: ['red', 'yellow', 'mint', 'blue', 'purple', 'orange', 'pink', 'lime'],
@@ -1604,6 +1649,243 @@
             { pos: [0,1.08,-0.88], n:[0,0,-1], blk:[] }, { pos: [0,1.38,0.2], n:[0,1,0], blk:[] },
           ].forEach(s => screws.push({ plateId: null, pos: s.pos, normal: s.n, blockedBy: s.blk, ice: s.ice, star: s.star }));
 
+          return { plates, screws };
+        }
+      },
+      {
+        id: 10,
+        tier: 1,
+        icon: '🚂',
+        name: '토이 기차',
+        diff: '쉬움',
+        colors: ['red', 'yellow', 'mint', 'blue'],
+        build() {
+          const plates = [];
+          const screws = [];
+          // Train chassis, boiler cylinder, cabin, smokestack & cute wheels
+          plates.push({ id: 'tr_base', type: 'box', size: [2.65, 0.36, 1.15], pos: [0, -0.52, 0], color: 0x3b4252, opacity: 1, unbreakable: true });
+          plates.push({ id: 'tr_boiler', type: 'cyl', radius: 0.48, height: 1.4, pos: [0.55, 0.08, 0], rot: [0, 0, Math.PI/2], color: 0x99d9ff, opacity: 1, unbreakable: true });
+          plates.push({ id: 'tr_cab', type: 'box', size: [1.02, 1.18, 1.12], pos: [-0.72, 0.25, 0], color: 0xffd6e0, opacity: 1, unbreakable: true });
+          plates.push({ id: 'tr_roof', type: 'box', size: [1.22, 0.14, 1.24], pos: [-0.72, 0.9, 0], color: 0xffd166, opacity: 1, unbreakable: true });
+          plates.push({ id: 'tr_stack', type: 'cyl', radius: 0.16, height: 0.56, pos: [0.95, 0.68, 0], color: 0x4b5563, opacity: 1, unbreakable: true });
+          plates.push({ id: 'tr_puff', type: 'sphere', radius: 0.2, pos: [0.95, 1.16, 0], color: 0xffffff, opacity: 0.9, unbreakable: true });
+          [[0.92,-0.68,0.62],[0.92,-0.68,-0.62],[0.15,-0.68,0.62],[0.15,-0.68,-0.62],[-0.72,-0.64,0.62],[-0.72,-0.64,-0.62]].forEach((p,i)=>{
+            plates.push({ id:'trw'+i, type:'cyl', radius:i>=4?0.34:0.26, height:0.18, pos:p, rot:[Math.PI/2,0,0], color:0x2f3640, opacity:1, unbreakable:true });
+            plates.push({ id:'trh'+i, type:'cyl', radius:i>=4?0.15:0.11, height:0.2, pos:p, rot:[Math.PI/2,0,0], color:0xfff3b0, opacity:1, unbreakable:true });
+          });
+          // Detachable modular panels
+          [
+            { id: 't_cab_pz', pos: [-0.72, 0.22, 0.64], size: [0.88, 0.95, 0.12], n: [0,0,1], color: 0xffc6d9, offs: [[-0.25,0.25,0],[0.25,-0.25,0]] },
+            { id: 't_cab_nz', pos: [-0.72, 0.22, -0.64], size: [0.88, 0.95, 0.12], n: [0,0,-1], color: 0xffc6d9, offs: [[-0.25,0.25,0],[0.25,-0.25,0]] },
+            { id: 't_cab_nx', pos: [-1.31, 0.22, 0], size: [0.12, 0.92, 0.92], n: [-1,0,0], color: 0xb8f2e6, offs: [[0,0.25,0.25],[0,-0.25,-0.25]] },
+            { id: 't_roof_p', pos: [-0.72, 1.03, 0], size: [1.05, 0.12, 1.05], n: [0,1,0], color: 0xffe49e, offs: [[-0.3,0,0.3],[0.3,0,-0.3]] },
+            { id: 't_bot',    pos: [0.05, -0.76, 0], size: [1.65, 0.12, 0.92], n: [0,-1,0], color: 0xd3b8ff, offs: [[-0.45,0,0.25],[0.45,0,-0.25]] },
+          ].forEach(f => {
+            plates.push({ id: f.id, type: 'plate', size: f.size, pos: f.pos, color: f.color, opacity: 0.9, normal: f.n });
+            f.offs.forEach(off => screws.push({
+              plateId: f.id,
+              pos: [f.pos[0]+off[0]+f.n[0]*0.1, f.pos[1]+off[1]+f.n[1]*0.1, f.pos[2]+off[2]+f.n[2]*0.1],
+              normal: f.n, blockedBy: []
+            }));
+          });
+          // Extra nose & wheel hub screws
+          [[0.92,-0.68,0.74],[0.92,-0.68,-0.74],[-0.72,-0.64,0.74],[-0.72,-0.64,-0.74]].forEach(p=>screws.push({plateId:null,pos:p,normal:[0,0,Math.sign(p[2])],blockedBy:[]}));
+          screws.push({ plateId: null, pos: [1.28, 0.08, 0], normal: [1,0,0], blockedBy: [], star: true });
+          return { plates, screws };
+        }
+      },
+      {
+        id: 11,
+        tier: 2,
+        icon: '🍞',
+        name: '토스터기',
+        diff: '보통',
+        colors: ['red', 'yellow', 'mint', 'blue', 'purple', 'orange'],
+        build() {
+          const plates = [];
+          const screws = [];
+          // Cute pastel rounded toaster + 2 golden toast slices popping up!
+          plates.push({ id: 'ts_body', type: 'box', size: [1.95, 1.38, 1.25], pos: [0, -0.25, 0], color: 0xfff8ed, opacity: 1, unbreakable: true });
+          plates.push({ id: 'ts_slot1', type: 'box', size: [1.35, 0.08, 0.16], pos: [0, 0.45, 0.24], color: 0x3b4252, opacity: 1, unbreakable: true });
+          plates.push({ id: 'ts_slot2', type: 'box', size: [1.35, 0.08, 0.16], pos: [0, 0.45, -0.24], color: 0x3b4252, opacity: 1, unbreakable: true });
+          plates.push({ id: 'toast1', type: 'box', size: [1.08, 0.72, 0.12], pos: [0, 0.78, 0.24], color: 0xf4c078, opacity: 1, unbreakable: true });
+          plates.push({ id: 'toast2', type: 'box', size: [1.08, 0.72, 0.12], pos: [0, 0.68, -0.24], color: 0xeeb168, opacity: 1, unbreakable: true });
+          plates.push({ id: 'lever', type: 'box', size: [0.34, 0.12, 0.34], pos: [1.14, 0.05, 0], color: 0xff5b7f, opacity: 1, unbreakable: true });
+          plates.push({ id: 'ts_dial', type: 'cyl', radius: 0.18, height: 0.12, pos: [1.02, -0.52, 0], rot: [0,0,Math.PI/2], color: 0xffd166, opacity: 1, unbreakable: true });
+          [
+            { id: 'tp_pz', pos: [0, -0.25, 0.72], size: [1.68, 1.08, 0.12], n: [0,0,1], color: 0xb8f2e6, offs: [[-0.5,0.3,0],[0.5,-0.3,0]] },
+            { id: 'tp_nz', pos: [0, -0.25, -0.72], size: [1.68, 1.08, 0.12], n: [0,0,-1], color: 0xffe49e, offs: [[-0.5,0.3,0],[0.5,-0.3,0]] },
+            { id: 'tp_nx', pos: [-1.06, -0.25, 0], size: [0.12, 1.08, 0.96], n: [-1,0,0], color: 0xffc6d9, offs: [[0,0.3,0.25],[0,-0.3,-0.25]] },
+            { id: 'tp_ny', pos: [0, -1.02, 0], size: [1.65, 0.12, 0.98], n: [0,-1,0], color: 0xd3b8ff, offs: [[-0.45,0,0.25],[0.45,0,-0.25]] },
+          ].forEach(f => {
+            plates.push({ id: f.id, type: 'plate', size: f.size, pos: f.pos, color: f.color, opacity: 0.86, normal: f.n });
+            f.offs.forEach(off => screws.push({
+              plateId: f.id,
+              pos: [f.pos[0]+off[0]+f.n[0]*0.1, f.pos[1]+off[1]+f.n[1]*0.1, f.pos[2]+off[2]+f.n[2]*0.1],
+              normal: f.n, blockedBy: [], star: f.id==='tp_ny'
+            }));
+          });
+          // Inner hidden screws behind side plates
+          screws.push({ plateId: null, pos: [0, -0.25, 0.65], normal: [0,0,1], blockedBy: ['tp_pz'], ice: true });
+          screws.push({ plateId: null, pos: [0, -0.25, -0.65], normal: [0,0,-1], blockedBy: ['tp_nz'] });
+          screws.push({ plateId: null, pos: [-0.99, -0.25, 0], normal: [-1,0,0], blockedBy: ['tp_nx'], star: true });
+          return { plates, screws };
+        }
+      },
+      {
+        id: 12,
+        tier: 3,
+        icon: '☕',
+        name: '커피머신',
+        diff: '보통',
+        colors: ['red', 'yellow', 'mint', 'blue', 'purple', 'orange', 'pink'],
+        build() {
+          const plates = [];
+          const screws = [];
+          // Cozy pastel espresso machine with portafilter, drip tray & cute cup!
+          plates.push({ id: 'cm_back', type: 'box', size: [1.55, 2.05, 0.92], pos: [0, 0.05, -0.28], color: 0xfef6ee, opacity: 1, unbreakable: true });
+          plates.push({ id: 'cm_head', type: 'box', size: [1.55, 0.68, 1.52], pos: [0, 0.78, 0.02], color: 0xd9f7f2, opacity: 1, unbreakable: true });
+          plates.push({ id: 'cm_tray', type: 'box', size: [1.55, 0.24, 1.52], pos: [0, -0.88, 0.02], color: 0x3b4252, opacity: 1, unbreakable: true });
+          plates.push({ id: 'cm_port', type: 'cyl', radius: 0.26, height: 0.22, pos: [0, 0.34, 0.42], color: 0x94a3b8, opacity: 1, unbreakable: true });
+          plates.push({ id: 'cm_hdl',  type: 'cyl', radius: 0.06, height: 0.68, pos: [0, 0.32, 0.92], rot: [Math.PI/2,0,0], color: 0x6b4f3a, opacity: 1, unbreakable: true });
+          plates.push({ id: 'cm_cup',  type: 'cyl', radius: 0.24, height: 0.42, pos: [0, -0.54, 0.42], color: 0xffd6e0, opacity: 1, unbreakable: true });
+          plates.push({ id: 'cm_gauge',type: 'cyl', radius: 0.16, height: 0.08, pos: [-0.46, 0.78, 0.8], rot: [Math.PI/2,0,0], color: 0xffffff, opacity: 1, unbreakable: true });
+          [
+            { id: 'cp_nz', pos: [0, 0.05, -0.84], size: [1.35, 1.65, 0.12], n: [0,0,-1], color: 0x99d9ff, offs: [[-0.4,0.5,0],[0.4,-0.5,0]] },
+            { id: 'cp_px', pos: [0.86, 0.05, -0.22], size: [0.12, 1.58, 0.82], n: [1,0,0], color: 0xffc6d9, offs: [[0,0.45,0.2],[0,-0.45,-0.2]] },
+            { id: 'cp_nx', pos: [-0.86, 0.05, -0.22], size: [0.12, 1.58, 0.82], n: [-1,0,0], color: 0xffe49e, offs: [[0,0.45,-0.2],[0,-0.45,0.2]] },
+            { id: 'cp_py', pos: [0, 1.2, 0.02], size: [1.35, 0.12, 1.25], n: [0,1,0], color: 0xd3b8ff, offs: [[-0.4,0,0.35],[0.4,0,-0.35]] },
+            { id: 'cp_ny', pos: [0, -1.08, 0.02], size: [1.35, 0.12, 1.25], n: [0,-1,0], color: 0xb8f2e6, offs: [[-0.4,0,0.35],[0.4,0,-0.35]] },
+          ].forEach(f => {
+            plates.push({ id: f.id, type: 'plate', size: f.size, pos: f.pos, color: f.color, opacity: 0.82, normal: f.n });
+            f.offs.forEach((off, oi) => screws.push({
+              plateId: f.id,
+              pos: [f.pos[0]+off[0]+f.n[0]*0.1, f.pos[1]+off[1]+f.n[1]*0.1, f.pos[2]+off[2]+f.n[2]*0.1],
+              normal: f.n, blockedBy: [], ice: oi===0 && f.id==='cp_px', star: f.id==='cp_py'
+            }));
+          });
+          screws.push({ plateId: null, pos: [0, 0.1, -0.76], normal: [0,0,-1], blockedBy: ['cp_nz'], star: true });
+          screws.push({ plateId: null, pos: [0.46, 0.78, 0.82], normal: [0,0,1], blockedBy: [] });
+          screws.push({ plateId: null, pos: [0, 0.88, 0.82], normal: [0,0,1], blockedBy: [] });
+          return { plates, screws };
+        }
+      },
+      {
+        id: 13,
+        tier: 4,
+        icon: '✈️',
+        name: '비행기',
+        diff: '어려움',
+        colors: ['red', 'yellow', 'mint', 'blue', 'purple', 'orange', 'pink', 'lime'],
+        build() {
+          const plates = [];
+          const screws = [];
+          // Chunky cute pastel toy plane with wide wings, tail fin & nose propeller!
+          plates.push({ id: 'pl_body', type: 'cyl', radius: 0.56, height: 2.35, pos: [0, 0, 0], rot: [0,0,Math.PI/2], color: 0xeef6ff, opacity: 1, unbreakable: true, seg: 24 });
+          plates.push({ id: 'pl_nose', type: 'sphere', radius: 0.24, pos: [1.28, 0, 0], color: 0xff5b7f, opacity: 1, unbreakable: true });
+          plates.push({ id: 'pl_prop1', type: 'box', size: [0.06, 1.35, 0.22], pos: [1.24, 0, 0], color: 0xffd166, opacity: 1, unbreakable: true });
+          plates.push({ id: 'pl_prop2', type: 'box', size: [0.06, 0.22, 1.35], pos: [1.24, 0, 0], color: 0xffd166, opacity: 1, unbreakable: true });
+          plates.push({ id: 'pl_cock', type: 'sphere', radius: 0.42, pos: [0.15, 0.52, 0], color: 0x7bdff2, opacity: 0.78, unbreakable: true });
+          plates.push({ id: 'pl_tail', type: 'box', size: [0.58, 0.85, 0.14], pos: [-0.95, 0.52, 0], color: 0xff99c8, opacity: 1, unbreakable: true });
+          // Wide detachable left/right wings + horizontal stabilizers + belly panels
+          [
+            { id: 'w_l', pos: [0.15, 0.05, 1.32], size: [0.95, 0.14, 1.65], n: [0,1,0], color: 0xb8f2e6, offs: [[-0.25,0,0.45],[0.25,0,-0.45]] },
+            { id: 'w_r', pos: [0.15, 0.05, -1.32], size: [0.95, 0.14, 1.65], n: [0,1,0], color: 0xb8f2e6, offs: [[-0.25,0,-0.45],[0.25,0,0.45]] },
+            { id: 'w_lb', pos: [0.15, -0.1, 1.32], size: [0.85, 0.12, 1.5], n: [0,-1,0], color: 0xffe49e, offs: [[0,0,0.4],[0,0,-0.4]] },
+            { id: 'w_rb', pos: [0.15, -0.1, -1.32], size: [0.85, 0.12, 1.5], n: [0,-1,0], color: 0xffe49e, offs: [[0,0,0.4],[0,0,-0.4]] },
+            { id: 'h_tl', pos: [-0.95, 0.16, 0.56], size: [0.46, 0.1, 0.72], n: [0,1,0], color: 0xd3b8ff, offs: [[0,0,0.18],[0,0,-0.18]] },
+            { id: 'h_tr', pos: [-0.95, 0.16, -0.56], size: [0.46, 0.1, 0.72], n: [0,1,0], color: 0xd3b8ff, offs: [[0,0,0.18],[0,0,-0.18]] },
+          ].forEach(f => {
+            plates.push({ id: f.id, type: 'plate', size: f.size, pos: f.pos, color: f.color, opacity: 0.88, normal: f.n });
+            f.offs.forEach((off, oi) => screws.push({
+              plateId: f.id,
+              pos: [f.pos[0]+off[0]+f.n[0]*0.1, f.pos[1]+off[1]+f.n[1]*0.1, f.pos[2]+off[2]+f.n[2]*0.1],
+              normal: f.n, blockedBy: [], ice: oi===0 && f.id.startsWith('h_'), star: f.id==='w_l'
+            }));
+          });
+          screws.push({ plateId: null, pos: [1.54, 0, 0], normal: [1,0,0], blockedBy: [], star: true });
+          screws.push({ plateId: null, pos: [-1.2, 0, 0], normal: [-1,0,0], blockedBy: [] });
+          screws.push({ plateId: null, pos: [-0.95, 0.65, 0.12], normal: [0,0,1], blockedBy: [] });
+          return { plates, screws };
+        }
+      },
+      {
+        id: 14,
+        tier: 5,
+        icon: '📻',
+        name: '미니 붐박스',
+        diff: '마스터',
+        colors: ['red', 'yellow', 'mint', 'blue', 'purple', 'orange', 'pink', 'lime'],
+        build() {
+          const plates = [];
+          const screws = [];
+          // Chunky retro stereo boombox with dual round speakers, carry handle & center cassette deck!
+          plates.push({ id: 'bb_body', type: 'box', size: [2.85, 1.48, 0.92], pos: [0, -0.1, 0], color: 0xfff5f8, opacity: 1, unbreakable: true });
+          plates.push({ id: 'bb_hdl_l', type: 'box', size: [0.16, 0.56, 0.18], pos: [-0.92, 0.92, 0], color: 0x3b4252, opacity: 1, unbreakable: true });
+          plates.push({ id: 'bb_hdl_r', type: 'box', size: [0.16, 0.56, 0.18], pos: [0.92, 0.92, 0], color: 0x3b4252, opacity: 1, unbreakable: true });
+          plates.push({ id: 'bb_hdl_t', type: 'box', size: [2.05, 0.16, 0.22], pos: [0, 1.18, 0], color: 0x3b4252, opacity: 1, unbreakable: true });
+          [-0.88, 0.88].forEach((sx, i) => {
+            plates.push({ id: 'spk_r'+i, type: 'torus', radius: 0.48, tube: 0.075, pos: [sx, -0.12, 0.5], color: 0x4cc9f0, opacity: 1, unbreakable: true });
+            plates.push({ id: 'spk_c'+i, type: 'cyl', radius: 0.44, height: 0.08, pos: [sx, -0.12, 0.47], rot: [Math.PI/2,0,0], color: 0x2e3440, opacity: 1, unbreakable: true });
+            plates.push({ id: 'spk_d'+i, type: 'sphere', radius: 0.18, pos: [sx, -0.12, 0.52], color: 0xffd166, opacity: 1, unbreakable: true });
+          });
+          [
+            { id: 'bp_nz', pos: [0, -0.1, -0.56], size: [2.45, 1.18, 0.12], n: [0,0,-1], color: 0x99d9ff, offs: [[-0.8,0.3,0],[0.8,-0.3,0]] },
+            { id: 'bp_mid', pos: [0, -0.14, 0.55], size: [0.76, 0.86, 0.12], n: [0,0,1], color: 0xffc6d9, offs: [[-0.2,0.2,0],[0.2,-0.2,0]] },
+            { id: 'bp_py', pos: [0, 0.72, 0], size: [2.35, 0.12, 0.68], n: [0,1,0], color: 0xffe49e, offs: [[-0.6,0,0],[0.6,0,0]] },
+            { id: 'bp_ny', pos: [0, -0.92, 0], size: [2.35, 0.12, 0.68], n: [0,-1,0], color: 0xd3b8ff, offs: [[-0.6,0,0],[0.6,0,0]] },
+            { id: 'bp_px', pos: [1.52, -0.1, 0], size: [0.12, 1.18, 0.72], n: [1,0,0], color: 0xb8f2e6, offs: [[0,0.3,0],[0,-0.3,0]] },
+            { id: 'bp_nx', pos: [-1.52, -0.1, 0], size: [0.12, 1.18, 0.72], n: [-1,0,0], color: 0xffcfa6, offs: [[0,0.3,0],[0,-0.3,0]] },
+          ].forEach(f => {
+            plates.push({ id: f.id, type: 'plate', size: f.size, pos: f.pos, color: f.color, opacity: 0.82, normal: f.n });
+            f.offs.forEach((off, oi) => screws.push({
+              plateId: f.id,
+              pos: [f.pos[0]+off[0]+f.n[0]*0.1, f.pos[1]+off[1]+f.n[1]*0.1, f.pos[2]+off[2]+f.n[2]*0.1],
+              normal: f.n, blockedBy: [], ice: oi===0 && f.id==='bp_px', star: f.id==='bp_mid'
+            }));
+          });
+          screws.push({ plateId: null, pos: [0, -0.14, 0.48], normal: [0,0,1], blockedBy: ['bp_mid'], star: true });
+          screws.push({ plateId: null, pos: [0, -0.1, -0.49], normal: [0,0,-1], blockedBy: ['bp_nz'], ice: true });
+          screws.push({ plateId: null, pos: [0, 1.3, 0], normal: [0,1,0], blockedBy: [] });
+          return { plates, screws };
+        }
+      },
+      {
+        id: 15,
+        tier: 5,
+        icon: '🏰',
+        name: '마법의 성',
+        diff: '마스터',
+        colors: ['red', 'yellow', 'mint', 'blue', 'purple', 'orange', 'pink', 'lime'],
+        build() {
+          const plates = [];
+          const screws = [];
+          // 3-tower pastel fairy castle with conical roofs & drawbridge!
+          plates.push({ id: 'cs_keep', type: 'box', size: [1.85, 1.38, 1.48], pos: [0, -0.45, 0], color: 0xfff8f5, opacity: 1, unbreakable: true });
+          plates.push({ id: 'cs_tl', type: 'cyl', radius: 0.42, height: 1.95, pos: [-0.95, -0.15, 0.35], color: 0xf4edff, opacity: 1, unbreakable: true });
+          plates.push({ id: 'cs_tr', type: 'cyl', radius: 0.42, height: 1.95, pos: [0.95, -0.15, 0.35], color: 0xf4edff, opacity: 1, unbreakable: true });
+          plates.push({ id: 'cs_tm', type: 'cyl', radius: 0.46, height: 1.25, pos: [0, 0.72, -0.25], color: 0xeef6ff, opacity: 1, unbreakable: true });
+          plates.push({ id: 'cs_rl', type: 'cone', radius: 0.52, height: 0.85, pos: [-0.95, 1.24, 0.35], color: 0xff8fab, opacity: 1, unbreakable: true });
+          plates.push({ id: 'cs_rr', type: 'cone', radius: 0.52, height: 0.85, pos: [0.95, 1.24, 0.35], color: 0xff8fab, opacity: 1, unbreakable: true });
+          plates.push({ id: 'cs_rm', type: 'cone', radius: 0.56, height: 0.92, pos: [0, 1.78, -0.25], color: 0x72efdd, opacity: 1, unbreakable: true });
+          plates.push({ id: 'cs_gate', type: 'box', size: [0.64, 0.78, 0.14], pos: [0, -0.75, 0.78], color: 0xf4c078, opacity: 1, unbreakable: true });
+          [
+            { id: 'cs_pz', pos: [0, -0.2, 0.84], size: [1.18, 0.82, 0.12], n: [0,0,1], color: 0xffd166, offs: [[-0.3,0.2,0],[0.3,-0.2,0]] },
+            { id: 'cs_nz', pos: [0, -0.45, -0.84], size: [1.55, 1.15, 0.12], n: [0,0,-1], color: 0x99d9ff, offs: [[-0.45,0.3,0],[0.45,-0.3,0]] },
+            { id: 'cs_px', pos: [1.02, -0.45, -0.25], size: [0.12, 1.12, 0.95], n: [1,0,0], color: 0xb8f2e6, offs: [[0,0.3,0.2],[0,-0.3,-0.2]] },
+            { id: 'cs_nx', pos: [-1.02, -0.45, -0.25], size: [0.12, 1.12, 0.95], n: [-1,0,0], color: 0xd3b8ff, offs: [[0,0.3,-0.2],[0,-0.3,0.2]] },
+            { id: 'cs_ny', pos: [0, -1.22, 0], size: [1.65, 0.12, 1.25], n: [0,-1,0], color: 0xffc6d9, offs: [[-0.45,0,0.3],[0.45,0,-0.3]] },
+          ].forEach(f => {
+            plates.push({ id: f.id, type: 'plate', size: f.size, pos: f.pos, color: f.color, opacity: 0.82, normal: f.n });
+            f.offs.forEach((off, oi) => screws.push({
+              plateId: f.id,
+              pos: [f.pos[0]+off[0]+f.n[0]*0.1, f.pos[1]+off[1]+f.n[1]*0.1, f.pos[2]+off[2]+f.n[2]*0.1],
+              normal: f.n, blockedBy: [], ice: oi===0 && f.id==='cs_nz', star: f.id==='cs_pz'
+            }));
+          });
+          screws.push({ plateId: null, pos: [0, -0.45, -0.77], normal: [0,0,-1], blockedBy: ['cs_nz'], star: true });
+          screws.push({ plateId: null, pos: [-0.95, 0.15, 0.82], normal: [0,0,1], blockedBy: [] });
+          screws.push({ plateId: null, pos: [0.95, 0.15, 0.82], normal: [0,0,1], blockedBy: [] });
           return { plates, screws };
         }
       }
@@ -1818,7 +2100,7 @@
     let iceMeltCounter = 0;
     let coreWobble = 0;
     let screwsUntilNextDetach = 3;
-    function nextDetachInterval() { return 2 + Math.floor(Math.random() * 4); } // 2~5 screws
+    function nextDetachInterval() { return 3 + Math.floor(Math.random() * 3); } // 3~5 screws
     let winFailCheckTimer = null;
 
     // Rotation / Input state
@@ -1945,6 +2227,120 @@
       return out;
     }
 
+    function subdivideIntoModularPanels(origPlates, origScrews) {
+      const plates = [];
+      const screws = origScrews.map(s => ({
+        ...s,
+        pos: [...s.pos],
+        normal: [...s.normal],
+        blockedBy: [...(s.blockedBy || [])],
+      }));
+      const plateReplacementMap = new Map(); // oldPlateId -> [newSubIds]
+
+      origPlates.forEach(p => {
+        if (p.unbreakable || p.type !== 'plate' || !p.size || !p.normal || p.rot) {
+          plates.push({ ...p });
+          return;
+        }
+        const attached = screws.filter(s => s.plateId === p.id);
+        // Only split plates that have more than 5 screws so EVERY panel holds <= 5 screws!
+        if (attached.length <= 5) {
+          plates.push({ ...p });
+          return;
+        }
+
+        const n = p.normal;
+        const axes = [];
+        if (Math.abs(n[0]) < 0.5) axes.push({ idx: 0, span: p.size[0] });
+        if (Math.abs(n[1]) < 0.5) axes.push({ idx: 1, span: p.size[1] });
+        if (Math.abs(n[2]) < 0.5) axes.push({ idx: 2, span: p.size[2] });
+        if (axes.length !== 2) {
+          plates.push({ ...p });
+          return;
+        }
+
+        // Split along the wider tangent axis, clustering screws into crisp 4-screw (or 4~5-screw) panels!
+        const mainAxis = axes[0].span >= axes[1].span ? axes[0] : axes[1];
+        const otherAxis = mainAxis === axes[0] ? axes[1] : axes[0];
+
+        attached.sort((a, b) => a.pos[mainAxis.idx] - b.pos[mainAxis.idx]);
+        const targetGroupSize = 4;
+        const numGroups = Math.max(2, Math.round(attached.length / targetGroupSize));
+
+        // Distribute screws evenly into 4~5 screw groups
+        const groups = [];
+        let cursor = 0;
+        for (let g = 0; g < numGroups; g++) {
+          const remainGroups = numGroups - g;
+          const remainScrews = attached.length - cursor;
+          const take = Math.ceil(remainScrews / remainGroups);
+          groups.push(attached.slice(cursor, cursor + take));
+          cursor += take;
+        }
+
+        const baseColor = new THREE.Color(p.color);
+        const subIds = [];
+        const gap = 0.028; // crisp visible seam between modular toy panels!
+
+        groups.forEach((grp, gi) => {
+          if (grp.length === 0) return;
+          const subId = `${p.id}_m${gi}`;
+          subIds.push(subId);
+
+          // Compute tight bounding span on mainAxis (bounded inside original plate)
+          const pMin = p.pos[mainAxis.idx] - mainAxis.span / 2;
+          const pMax = p.pos[mainAxis.idx] + mainAxis.span / 2;
+          const slotStart = pMin + (gi / numGroups) * mainAxis.span + (gi > 0 ? gap / 2 : 0);
+          const slotEnd   = pMin + ((gi + 1) / numGroups) * mainAxis.span - (gi < numGroups - 1 ? gap / 2 : 0);
+          const slotSpan  = Math.max(0.18, slotEnd - slotStart);
+          const slotCenter = (slotStart + slotEnd) / 2;
+
+          const newPos = [...p.pos];
+          newPos[mainAxis.idx] = slotCenter;
+          const newSize = [...p.size];
+          newSize[mainAxis.idx] = slotSpan;
+          newSize[otherAxis.idx] = Math.max(0.18, otherAxis.span - 0.01);
+
+          // Subtle alternate pastel tint so every modular piece reads as a distinct engineered panel!
+          const shade = new THREE.Color().copy(baseColor);
+          if (gi % 2 === 1) shade.lerp(new THREE.Color(0xffffff), 0.24);
+          else shade.lerp(new THREE.Color(0xdbe8ff), 0.08);
+
+          plates.push({
+            ...p,
+            id: subId,
+            pos: newPos,
+            size: newSize,
+            color: shade.getHex(),
+            opacity: p.opacity !== undefined ? p.opacity : 0.88,
+          });
+
+          // Reassign these exact 4~5 screws to this physical modular sub-panel!
+          grp.forEach(s => { s.plateId = subId; });
+        });
+
+        plateReplacementMap.set(p.id, subIds);
+      });
+
+      // Update any blockedBy references pointing to a subdivided plate
+      if (plateReplacementMap.size > 0) {
+        screws.forEach(s => {
+          if (!s.blockedBy || s.blockedBy.length === 0) return;
+          const expanded = [];
+          s.blockedBy.forEach(bid => {
+            if (plateReplacementMap.has(bid)) {
+              expanded.push(...plateReplacementMap.get(bid));
+            } else {
+              expanded.push(bid);
+            }
+          });
+          s.blockedBy = expanded;
+        });
+      }
+
+      return { plates, screws };
+    }
+
     function loadLevel(idx, keepPhaseTitle = false) {
       clearTimeout(winFailCheckTimer);
       clearScenePivot();
@@ -1952,8 +2348,8 @@
       const lvl = LEVELS[currentLevelIdx];
 
       const raw = lvl.build();
-      const plates = raw.plates;
-      const screws = densifyScrews(plates, raw.screws, lvl.id);
+      const denseScrews = densifyScrews(raw.plates, raw.screws, lvl.id);
+      const { plates, screws } = subdivideIntoModularPanels(raw.plates, denseScrews);
       const colorPool = makeBalancedColors(lvl.colors, screws.length);
 
       // Build Plates
@@ -2139,7 +2535,7 @@
       pivot.rotation.set(0.45, -0.58, 0);
       rotVelX = 0;
       rotVelY = 0;
-      const baseDist = lvl.id >= 9 ? 7.6 : lvl.id >= 7 ? 7.3 : lvl.id >= 6 ? 7.0 : lvl.id >= 3 ? 6.5 : 5.9;
+      const baseDist = (lvl.tier || 1) >= 5 ? 7.4 : (lvl.tier || 1) >= 4 ? 7.0 : (lvl.tier || 1) >= 3 ? 6.6 : (lvl.tier || 1) >= 2 ? 6.3 : 6.0;
       targetCamDist = window.innerWidth < 420 ? baseDist + 0.65 : baseDist;
       camDist = targetCamDist;
 
@@ -2149,7 +2545,7 @@
 
       updateHUD();
       updateScrewBlockedVisuals();
-      btnLevelSelect.innerHTML = `<span>Lv.${lvl.id}</span>`;
+      btnLevelSelect.innerHTML = `<span>${lvl.icon || ''} Lv.${lvl.tier || 1}</span>`;
     }
 
     function pickBestNextBoxColor() {
@@ -2627,13 +3023,13 @@
           decorCandidates.sort((a, b) => (a.detachAt || 0) - (b.detachAt || 0));
           detachObjectPart(decorCandidates[0], false);
           coreWobble = Math.max(coreWobble, 0.7);
-          showToast('💥 부품이 해체되었어요!', 950);
+          showToast('🧩 외장 부품이 떨어져 나갔어요!', 950);
         } else if (coreCandidates.length > 0) {
           // Keep core until final screw so screws don't float; burst satisfying chips off it every 2~5 screws!
           spawnMiniChipBurst(coreCandidates[0]);
           SFX.platePop();
           coreWobble = Math.max(coreWobble, 0.55);
-          showToast('✨ 내부 부품 조각이 떨어져 나갔어요!', 850);
+          showToast('💥 내부 부품 조각이 떨어졌어요!', 850);
         }
       }
     }
@@ -2760,7 +3156,7 @@
       if (score > saveData.bestScore) saveData.bestScore = score;
       persistSave();
 
-      document.getElementById('win-level-name').textContent = `레벨 ${lvl.id} · ${lvl.name}`;
+      document.getElementById('win-level-name').textContent = `Lv.${lvl.tier || 1} · ${lvl.name}`;
       document.getElementById('win-score').textContent = score.toLocaleString();
       document.getElementById('win-combo').textContent = maxCombo;
       let stHtml = '';
@@ -3004,17 +3400,34 @@
     // -----------------------------
     // UI Events
     // -----------------------------
-    function renderLevelGrid() {
+    let selectedTier = 1;
+    function renderLevelGrid(tierArg) {
+      const activeTier = tierArg || (LEVELS[currentLevelIdx] && LEVELS[currentLevelIdx].tier) || selectedTier || 1;
+      selectedTier = activeTier;
+
+      const tierNames = { 1: 'Lv.1 쉬움', 2: 'Lv.2 보통', 3: 'Lv.3 중급', 4: 'Lv.4 어려움', 5: 'Lv.5 마스터' };
+      const tabsEl = document.getElementById('tier-tabs');
+      tabsEl.innerHTML = [1, 2, 3, 4, 5].map(t =>
+        `<button class="tier-tab ${t === selectedTier ? 'active' : ''}" data-tier="${t}">Lv.${t}</button>`
+      ).join('');
+      tabsEl.querySelectorAll('.tier-tab').forEach(tb => {
+        tb.addEventListener('click', () => {
+          SFX.tap();
+          renderLevelGrid(parseInt(tb.getAttribute('data-tier'), 10));
+        });
+      });
+
       const grid = document.getElementById('level-grid');
-      grid.innerHTML = LEVELS.map((lvl, idx) => {
+      const items = LEVELS.map((lvl, idx) => ({ lvl, idx })).filter(x => x.lvl.tier === selectedTier);
+      grid.innerHTML = items.map(({ lvl, idx }) => {
         const st = saveData.stars[lvl.id] || 0;
         const starsStr = '⭐'.repeat(st) + '☆'.repeat(3 - st);
-        const dLabel = lvl.diff || (lvl.id <= 2 ? '쉬움' : lvl.id <= 5 ? '보통' : lvl.id <= 8 ? '어려움' : '마스터');
-        const dCls = dLabel === '쉬움' ? 'diff-easy' : dLabel === '보통' ? 'diff-mid' : dLabel === '어려움' ? 'diff-hard' : 'diff-pro';
+        const dLabel = tierNames[lvl.tier] || lvl.diff || '보통';
+        const dCls = lvl.tier === 1 ? 'diff-easy' : lvl.tier <= 3 ? 'diff-mid' : lvl.tier === 4 ? 'diff-hard' : 'diff-pro';
         return `<button class="lvl-tile ${idx === currentLevelIdx ? 'active' : ''}" data-lvl="${idx}">
-          <span class="num">${lvl.id}</span>
-          <span class="name">${lvl.name}</span>
-          <span class="diff ${dCls}">${dLabel}</span>
+          <span class="obj-icon">${lvl.icon || '🧩'}</span>
+          <span class="name" style="color:var(--ink);font-size:11px;font-weight:900;">${lvl.name}</span>
+          <span class="diff ${dCls}">${dLabel.split(' ')[1]}</span>
           <span class="st">${starsStr}</span>
         </button>`;
       }).join('');
@@ -3082,7 +3495,7 @@
       const euler = new THREE.Euler(0.45, -0.58, 0);
       autoQuatTarget = new THREE.Quaternion().setFromEuler(euler);
       const lvl = LEVELS[currentLevelIdx];
-      const baseDist = lvl.id >= 9 ? 7.6 : lvl.id >= 7 ? 7.3 : lvl.id >= 6 ? 7.0 : lvl.id >= 3 ? 6.5 : 5.9;
+      const baseDist = (lvl.tier || 1) >= 5 ? 7.4 : (lvl.tier || 1) >= 4 ? 7.0 : (lvl.tier || 1) >= 3 ? 6.6 : (lvl.tier || 1) >= 2 ? 6.3 : 6.0;
       targetCamDist = window.innerWidth < 420 ? baseDist + 0.65 : baseDist;
     });
 
